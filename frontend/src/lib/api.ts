@@ -1,0 +1,255 @@
+import type {
+  AuthResponse,
+  CreateGoalPayload,
+  CreateStudentActivityPayload,
+  CreateTaskPayload,
+  DailyTask,
+  DailyTaskListResponse,
+  DashboardData,
+  DsaSheetDetail,
+  DsaSheetItem,
+  DsaSheetSummary,
+  GoalItem,
+  PlatformAccount,
+  RefreshAccountResponse,
+  StudentActivity,
+  StudentProfileData,
+  StudentProfileUpsertPayload,
+  SupportedPlatform,
+  TaskTemplate,
+  UpcomingContest,
+  UpdateTaskPayload,
+  UserProfile,
+  VerifyAccountResponse,
+} from "@/types/api";
+
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+
+const TOKEN_KEY = "codetrack_token";
+
+export function getToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function setToken(token: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(TOKEN_KEY, token);
+  }
+}
+
+export function clearToken(): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(TOKEN_KEY);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = getToken();
+  const headers = new Headers(init.headers);
+  headers.set("Content-Type", "application/json");
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers,
+    cache: "no-store",
+  });
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message =
+      typeof data?.detail === "string"
+        ? data.detail
+        : `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+export const api = {
+  register(email: string, password: string, display_name: string) {
+    return request<AuthResponse>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password, display_name }),
+    });
+  },
+  login(email: string, password: string) {
+    return request<AuthResponse>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+  },
+  googleLogin(id_token: string) {
+    return request<AuthResponse>("/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ id_token }),
+    });
+  },
+  me() {
+    return request<UserProfile>("/auth/me");
+  },
+  getDashboard() {
+    return request<DashboardData>("/dashboard");
+  },
+  getPublicProfile(username: string) {
+    return request<DashboardData>(`/public/${encodeURIComponent(username)}`);
+  },
+  listAccounts() {
+    return request<PlatformAccount[]>("/accounts");
+  },
+  linkAccount(platform: SupportedPlatform, username: string) {
+    return request<PlatformAccount>("/accounts/link", {
+      method: "POST",
+      body: JSON.stringify({ platform, username }),
+    });
+  },
+  verifyAccount(accountId: string) {
+    return request<VerifyAccountResponse>(`/accounts/${accountId}/verify`, {
+      method: "POST",
+    });
+  },
+  refreshAccount(accountId: string) {
+    return request<RefreshAccountResponse>(`/accounts/${accountId}/refresh`, {
+      method: "POST",
+    });
+  },
+  unlinkAccount(accountId: string) {
+    return request<void>(`/accounts/${accountId}`, {
+      method: "DELETE",
+    });
+  },
+  updateTimezone(timezone: string) {
+    return request<UserProfile>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ timezone }),
+    });
+  },
+  updateProfile(payload: {
+    display_name?: string;
+    public_username?: string;
+    is_public?: boolean;
+    timezone?: string;
+  }) {
+    return request<UserProfile>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+  getUpcomingContests(platform?: string) {
+    const query = platform ? `?platform=${encodeURIComponent(platform)}` : "";
+    return request<UpcomingContest[]>(`/contests/upcoming${query}`);
+  },
+  refreshUpcomingContests() {
+    return request<{ synced: number }>("/contests/upcoming/refresh", {
+      method: "POST",
+    });
+  },
+  getGoals() {
+    return request<GoalItem[]>("/goals");
+  },
+  createGoal(payload: CreateGoalPayload) {
+    return request<GoalItem>("/goals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  deleteGoal(goalId: string) {
+    return request<void>(`/goals/${goalId}`, {
+      method: "DELETE",
+    });
+  },
+  getTaskTemplates() {
+    return request<TaskTemplate[]>("/task-templates");
+  },
+  getTasks(date?: string) {
+    const query = date ? `?date=${encodeURIComponent(date)}` : "";
+    return request<DailyTaskListResponse>(`/tasks${query}`);
+  },
+  createTask(payload: CreateTaskPayload) {
+    return request<DailyTask>("/tasks", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  updateTask(taskId: string, payload: UpdateTaskPayload) {
+    return request<DailyTask>(`/tasks/${taskId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+  },
+  deleteTask(taskId: string, scope: "instance" | "series" = "instance") {
+    return request<void>(`/tasks/${taskId}?scope=${scope}`, {
+      method: "DELETE",
+    });
+  },
+  listSheets() {
+    return request<DsaSheetSummary[]>("/sheets");
+  },
+  createSheet(url: string, title?: string) {
+    return request<DsaSheetDetail>("/sheets", {
+      method: "POST",
+      body: JSON.stringify({ url, title: title || undefined }),
+    });
+  },
+  getSheet(sheetId: string) {
+    return request<DsaSheetDetail>(`/sheets/${sheetId}`);
+  },
+  addSheetItem(
+    sheetId: string,
+    payload: {
+      title: string;
+      problem_url?: string;
+      topic?: string;
+      difficulty?: "easy" | "medium" | "hard" | "unknown";
+    }
+  ) {
+    return request<DsaSheetItem>(`/sheets/${sheetId}/items`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  toggleSheetItem(sheetId: string, itemId: string, completed: boolean) {
+    return request<DsaSheetItem>(`/sheets/${sheetId}/items/${itemId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ completed }),
+    });
+  },
+  syncSheetSolved(sheetId: string) {
+    return request<{ matched: number }>(`/sheets/${sheetId}/sync-solved`, {
+      method: "POST",
+    });
+  },
+  deleteSheet(sheetId: string) {
+    return request<void>(`/sheets/${sheetId}`, {
+      method: "DELETE",
+    });
+  },
+  getStudentProfile() {
+    return request<StudentProfileData>("/student-profile");
+  },
+  saveStudentProfile(payload: StudentProfileUpsertPayload) {
+    return request<StudentProfileData>("/student-profile", {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  },
+  addStudentActivity(payload: CreateStudentActivityPayload) {
+    return request<StudentActivity>("/student-profile/activities", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  deleteStudentActivity(activityId: string) {
+    return request<void>(`/student-profile/activities/${activityId}`, {
+      method: "DELETE",
+    });
+  },
+};
