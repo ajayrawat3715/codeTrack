@@ -3,7 +3,58 @@
 from __future__ import annotations
 
 from functools import lru_cache
+import os
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _resolve_raw_database_url() -> str:
+    for key in (
+        "DATABASE_URL",
+        "POSTGRES_URL",
+        "POSTGRES_PRISMA_URL",
+        "NEON_DATABASE_URL",
+        "SUPABASE_DB_URL",
+    ):
+        val = os.getenv(key)
+        if val and val.strip():
+            return val.strip()
+    if os.getenv("VERCEL"):
+        return "sqlite+aiosqlite:////tmp/codetrack.db"
+    return "sqlite+aiosqlite:///./codetrack.db"
+
+
+def normalize_async_database_url(raw_url: str) -> tuple[str, dict[str, object]]:
+    """Normalize Postgres/SQLite URLs for SQLAlchemy async engines (asyncpg / aiosqlite)."""
+    if raw_url.startswith("sqlite"):
+        return raw_url, {"check_same_thread": False}
+
+    url = raw_url
+    if url.startswith("postgres://"):
+        url = "postgresql+asyncpg://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql://") :]
+    elif url.startswith("postgresql+psycopg://"):
+        url = "postgresql+asyncpg://" + url[len("postgresql+psycopg://") :]
+
+    parsed = urlparse(url)
+    query_pairs = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    sslmode = query_pairs.pop("sslmode", None)
+    query_pairs.pop("channel_binding", None)
+    query_pairs.pop("pgbouncer", None)
+    query_pairs.pop("supa", None)
+
+    clean_query = urlencode(query_pairs)
+    clean_url = urlunparse(parsed._replace(query=clean_query))
+
+    connect_args: dict[str, object] = {"statement_cache_size": 0}
+    if sslmode in ("require", "verify-ca", "verify-full") or (
+        parsed.hostname and ("neon.tech" in parsed.hostname or "supabase" in parsed.hostname)
+    ):
+        connect_args["ssl"] = "require"
+
+    return clean_url, connect_args
 
 
 class Settings(BaseSettings):
@@ -13,12 +64,12 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 
-    # Defaults to local SQLite for zero-config dev; override with postgresql+asyncpg://... in Docker/prod
-    DATABASE_URL: str = "sqlite+aiosqlite:///./codetrack.db"
+    DATABASE_URL: str = _resolve_raw_database_url()
 
     # Optional in local dev; required for Celery + distributed rate limiting in production
     REDIS_URL: str | None = None
-    USE_LOCAL_SCHEDULER: bool = True
+    USE_LOCAL_SCHEDULER: bool = not bool(os.getenv("VERCEL"))
+    CRON_SECRET: str | None = None
 
     JWT_SECRET: str = "dev-secret-change-me-in-production-32bytes"
     JWT_ALGORITHM: str = "HS256"
@@ -44,7 +95,15 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        for env_host in (
+            os.getenv("VERCEL_URL"),
+            os.getenv("VERCEL_BRANCH_URL"),
+            os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
+        ):
+            if env_host:
+                origins.append(f"https://{env_host.strip()}")
+        return list(dict.fromkeys(origins))
 
 
 @lru_cache

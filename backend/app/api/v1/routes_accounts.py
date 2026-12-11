@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.models.tables import PlatformAccount, User
 from app.schemas.accounts import (
@@ -20,7 +21,7 @@ from app.services.verification_service import (
     link_platform_account,
     verify_platform_ownership,
 )
-from app.workers.tasks import dispatch_account_sync
+from app.workers.tasks import dispatch_account_sync, run_account_sync
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -82,8 +83,17 @@ async def verify_account(
 
     ok, message = await verify_platform_ownership(db, account)
     if ok:
-        # Kick off initial snapshot sync asynchronously once verified
-        dispatch_account_sync(account.id, background_tasks=background_tasks, force=True)
+        # On serverless without Redis/Celery, run initial snapshot inline so stats show immediately
+        import os
+
+        if os.getenv("VERCEL") and not get_settings().REDIS_URL:
+            try:
+                await run_account_sync(account.id, force=True)
+                await db.refresh(account)
+            except Exception:  # noqa: BLE001
+                pass
+        else:
+            dispatch_account_sync(account.id, background_tasks=background_tasks, force=True)
 
     return VerifyAccountResponse(
         verified=ok,
@@ -117,6 +127,22 @@ async def refresh_account(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Verify account ownership before syncing",
+        )
+
+    import os
+
+    if os.getenv("VERCEL") and not get_settings().REDIS_URL:
+        try:
+            await run_account_sync(account.id, force=False)
+            await db.refresh(account)
+            msg = "Sync completed."
+        except Exception:  # noqa: BLE001
+            await db.refresh(account)
+            msg = "Sync attempted; showing last cached snapshot."
+        return RefreshAccountResponse(
+            queued=False,
+            message=msg,
+            account=_to_response(account),
         )
 
     dispatch_account_sync(account.id, background_tasks=background_tasks, force=False)
