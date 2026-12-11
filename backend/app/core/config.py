@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 import os
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from uuid import uuid4
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -23,6 +24,11 @@ def _resolve_raw_database_url() -> str:
     if os.getenv("VERCEL"):
         return "sqlite+aiosqlite:////tmp/codetrack.db"
     return "sqlite+aiosqlite:///./codetrack.db"
+
+
+def _unique_prepared_statement_name() -> str:
+    """Return a unique prepared-statement name so PgBouncer/Supavisor never collides."""
+    return f"__asyncpg_{uuid4()}__"
 
 
 def normalize_async_database_url(raw_url: str) -> tuple[str, dict[str, object]]:
@@ -48,7 +54,11 @@ def normalize_async_database_url(raw_url: str) -> tuple[str, dict[str, object]]:
     clean_query = urlencode(query_pairs)
     clean_url = urlunparse(parsed._replace(query=clean_query))
 
-    connect_args: dict[str, object] = {"statement_cache_size": 0}
+    connect_args: dict[str, object] = {
+        "statement_cache_size": 0,
+        "prepared_statement_cache_size": 0,
+        "prepared_statement_name_func": _unique_prepared_statement_name,
+    }
     if sslmode in ("require", "verify-ca", "verify-full") or (
         parsed.hostname and ("neon.tech" in parsed.hostname or "supabase" in parsed.hostname)
     ):

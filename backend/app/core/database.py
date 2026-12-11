@@ -4,21 +4,30 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncGenerator
+import os
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings, normalize_async_database_url
 
 settings = get_settings()
 db_url, connect_args = normalize_async_database_url(settings.DATABASE_URL)
 
-engine = create_async_engine(
-    db_url,
-    echo=False,
-    pool_pre_ping=True,
-    connect_args=connect_args,
+_use_null_pool = not db_url.startswith("sqlite") and (
+    bool(os.getenv("VERCEL")) or "pooler.supabase.com" in db_url
 )
+_engine_kwargs: dict[str, object] = {
+    "echo": False,
+    "connect_args": connect_args,
+}
+if _use_null_pool:
+    _engine_kwargs["poolclass"] = NullPool
+else:
+    _engine_kwargs["pool_pre_ping"] = True
+
+engine = create_async_engine(db_url, **_engine_kwargs)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine,

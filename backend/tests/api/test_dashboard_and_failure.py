@@ -14,11 +14,25 @@ from app.adapters.base import (
     NormalizedSubmission,
     ProfileSnapshotData,
 )
+from app.core.config import normalize_async_database_url
 from app.core.database import Base
 from app.main import create_app
 from app.models.tables import PlatformAccount, User
 from app.services.dashboard_service import build_dashboard, compute_streaks
 from app.services.snapshot_service import persist_snapshot, record_sync_failure
+
+
+def test_normalize_supabase_pooler_url_disables_prepared_statement_collisions() -> None:
+    clean_url, connect_args = normalize_async_database_url(
+        "postgres://postgres.ref:pass@aws-0-us-east-1.pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x"
+    )
+    assert clean_url == "postgresql+asyncpg://postgres.ref:pass@aws-0-us-east-1.pooler.supabase.com:6543/postgres"
+    assert connect_args["statement_cache_size"] == 0
+    assert connect_args["prepared_statement_cache_size"] == 0
+    assert connect_args["ssl"] == "require"
+    name_fn = connect_args["prepared_statement_name_func"]
+    assert callable(name_fn)
+    assert name_fn() != name_fn()
 
 
 def test_fastapi_app_mounts_routes() -> None:
