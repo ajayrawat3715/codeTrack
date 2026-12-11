@@ -87,16 +87,60 @@ async def build_dashboard(db: AsyncSession, user_id: str) -> DashboardResponse:
     aggregated_activity: dict[date, int] = {}
     recent_subs: list[RecentSubmissionItem] = []
     tag_buckets: dict[str, dict[str, int | list[int]]] = {}
+    start_date = today - timedelta(days=364)
 
-    for acc in accounts:
-        latest_snap = (
+    account_ids = [acc.id for acc in accounts]
+    latest_snap_by_acc: dict[str, Snapshot] = {}
+    contests_by_acc: dict[str, list[Contest]] = {}
+    subs_by_acc: dict[str, list[Submission]] = {}
+
+    if account_ids:
+        all_snaps = (
             await db.execute(
                 select(Snapshot)
-                .where(Snapshot.account_id == acc.id)
-                .order_by(desc(Snapshot.date))
-                .limit(1)
+                .where(Snapshot.account_id.in_(account_ids))
+                .order_by(Snapshot.account_id.asc(), desc(Snapshot.date))
             )
-        ).scalar_one_or_none()
+        ).scalars()
+        for snap in all_snaps:
+            if snap.account_id not in latest_snap_by_acc:
+                latest_snap_by_acc[snap.account_id] = snap
+
+        all_contests = (
+            await db.execute(
+                select(Contest)
+                .where(Contest.account_id.in_(account_ids))
+                .order_by(Contest.date.asc())
+            )
+        ).scalars()
+        for contest in all_contests:
+            contests_by_acc.setdefault(contest.account_id, []).append(contest)
+
+        all_days = (
+            await db.execute(
+                select(DailyActivity).where(
+                    DailyActivity.account_id.in_(account_ids),
+                    DailyActivity.activity_date >= start_date,
+                )
+            )
+        ).scalars()
+        for day_row in all_days:
+            aggregated_activity[day_row.activity_date] = (
+                aggregated_activity.get(day_row.activity_date, 0) + day_row.submission_count
+            )
+
+        all_subs_rows = (
+            await db.execute(
+                select(Submission)
+                .where(Submission.account_id.in_(account_ids))
+                .order_by(desc(Submission.solved_at))
+            )
+        ).scalars()
+        for sub in all_subs_rows:
+            subs_by_acc.setdefault(sub.account_id, []).append(sub)
+
+    for acc in accounts:
+        latest_snap = latest_snap_by_acc.get(acc.id)
 
         solved = latest_snap.solved_count if latest_snap else 0
         rating = latest_snap.rating if latest_snap else None
@@ -135,15 +179,7 @@ async def build_dashboard(db: AsyncSession, user_id: str) -> DashboardResponse:
         )
 
         # Contest rating history per platform
-        contests = list(
-            (
-                await db.execute(
-                    select(Contest)
-                    .where(Contest.account_id == acc.id)
-                    .order_by(Contest.date.asc())
-                )
-            ).scalars()
-        )
+        contests = contests_by_acc.get(acc.id, [])
         rating_series.append(
             PlatformRatingSeries(
                 platform=acc.platform,
@@ -163,33 +199,8 @@ async def build_dashboard(db: AsyncSession, user_id: str) -> DashboardResponse:
             )
         )
 
-        # Merge daily activity counts for last 365 days
-        start_date = today - timedelta(days=364)
-        days = list(
-            (
-                await db.execute(
-                    select(DailyActivity).where(
-                        DailyActivity.account_id == acc.id,
-                        DailyActivity.activity_date >= start_date,
-                    )
-                )
-            ).scalars()
-        )
-        for day_row in days:
-            aggregated_activity[day_row.activity_date] = (
-                aggregated_activity.get(day_row.activity_date, 0) + day_row.submission_count
-            )
-
         # All submissions for recent list + topic tag analytics
-        all_subs = list(
-            (
-                await db.execute(
-                    select(Submission)
-                    .where(Submission.account_id == acc.id)
-                    .order_by(desc(Submission.solved_at))
-                )
-            ).scalars()
-        )
+        all_subs = subs_by_acc.get(acc.id, [])
         for sub in all_subs[:10]:
             recent_subs.append(
                 RecentSubmissionItem(
