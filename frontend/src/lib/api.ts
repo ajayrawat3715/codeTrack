@@ -64,6 +64,19 @@ export class ApiError extends Error {
   }
 }
 
+export function isAuthError(err: unknown): boolean {
+  if (err instanceof ApiError && err.status === 401) {
+    return true;
+  }
+  const msg = err instanceof Error ? err.message.toLowerCase() : "";
+  return (
+    msg.includes("authentication") ||
+    msg.includes("token") ||
+    msg.includes("user not found") ||
+    msg.includes("session expired")
+  );
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers);

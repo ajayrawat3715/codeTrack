@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TaskList } from "@/components/tasks/TaskList";
 import { Navbar } from "@/components/ui/Navbar";
-import { api, clearToken, getToken } from "@/lib/api";
+import { api, clearToken, getToken, isAuthError } from "@/lib/api";
 import type { UserProfile } from "@/types/api";
 
 export default function TasksPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -26,10 +27,15 @@ export default function TasksPage() {
           me = await api.updateTimezone(browserTz).catch(() => me);
         }
         setUser(me);
+        setError(null);
       })
-      .catch(() => {
-        clearToken();
-        router.replace("/login");
+      .catch((err) => {
+        if (isAuthError(err)) {
+          clearToken();
+          router.replace("/login");
+          return;
+        }
+        setError(err instanceof Error ? err.message : "Failed to load user session");
       })
       .finally(() => setLoading(false));
   }, [router]);
@@ -55,6 +61,12 @@ export default function TasksPage() {
             Plan daily practice, track recurring habits, and auto-complete goals when Codeforces, LeetCode, AtCoder, or CodeChef syncs.
           </p>
         </div>
+
+        {error && (
+          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+            {error}
+          </div>
+        )}
 
         <TaskList enableDatePicker />
       </main>
