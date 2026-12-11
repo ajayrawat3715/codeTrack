@@ -20,6 +20,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    Uuid,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -87,7 +88,7 @@ class PortableJSON(TypeDecorator[dict[str, Any]]):
 class User(Base):
     __tablename__ = "users"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
@@ -119,9 +120,9 @@ class PlatformAccount(Base):
         UniqueConstraint("user_id", "platform", name="uq_platform_accounts_user_platform"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     platform: Mapped[str] = mapped_column(String(32), nullable=False)
     username: Mapped[str] = mapped_column(String(128), nullable=False)
@@ -160,9 +161,9 @@ class Snapshot(Base):
         Index("idx_snapshots_account_date_desc", "account_id", "date"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     account_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
     )
     date: Mapped[date] = mapped_column(Date, nullable=False)
     solved_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -184,9 +185,9 @@ class Submission(Base):
         Index("idx_submissions_account_solved_at", "account_id", "solved_at"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     account_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
     )
     problem_id: Mapped[str] = mapped_column(String(256), nullable=False)
     problem_title: Mapped[str | None] = mapped_column(String(512), nullable=True)
@@ -207,9 +208,9 @@ class DailyActivity(Base):
         Index("idx_daily_activity_account_date_desc", "account_id", "activity_date"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     account_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
     )
     activity_date: Mapped[date] = mapped_column(Date, nullable=False)
     submission_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
@@ -225,9 +226,9 @@ class Contest(Base):
         Index("idx_contests_account_date_asc", "account_id", "date"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     account_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("platform_accounts.id", ondelete="CASCADE"), nullable=False
     )
     external_contest_id: Mapped[str] = mapped_column(String(256), nullable=False)
     contest_name: Mapped[str] = mapped_column(String(256), nullable=False)
@@ -244,9 +245,9 @@ class Contest(Base):
 class Goal(Base):
     __tablename__ = "goals"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     title: Mapped[str] = mapped_column(String(200), default="Solve problems", nullable=False)
     goal_type: Mapped[str] = mapped_column(String(32), default="problems_solved", nullable=False)
@@ -270,9 +271,9 @@ class Goal(Base):
 class TaskTemplate(Base):
     __tablename__ = "task_templates"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=True
     )
     preset_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -299,12 +300,12 @@ class DailyTask(Base):
         Index("idx_daily_tasks_user_date_lookup", "user_id", "task_date"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     template_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("task_templates.id", ondelete="SET NULL"), nullable=True
+        Uuid(as_uuid=False), ForeignKey("task_templates.id", ondelete="SET NULL"), nullable=True
     )
     task_date: Mapped[date] = mapped_column(Date, nullable=False)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -330,7 +331,7 @@ class DailyTask(Base):
 class UpcomingContest(Base):
     __tablename__ = "upcoming_contests"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     external_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
     platform: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str] = mapped_column(String(256), nullable=False)
@@ -344,9 +345,9 @@ class UpcomingContest(Base):
 class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     endpoint: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
     p256dh: Mapped[str] = mapped_column(Text, nullable=False)
@@ -357,9 +358,9 @@ class PushSubscription(Base):
 class DsaSheet(Base):
     __tablename__ = "dsa_sheets"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     source_url: Mapped[str] = mapped_column(Text, nullable=False)
@@ -381,9 +382,9 @@ class DsaSheet(Base):
 class DsaSheetItem(Base):
     __tablename__ = "dsa_sheet_items"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     sheet_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("dsa_sheets.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("dsa_sheets.id", ondelete="CASCADE"), nullable=False
     )
     title: Mapped[str] = mapped_column(String(300), nullable=False)
     problem_url: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -401,9 +402,9 @@ class DsaSheetItem(Base):
 class StudentProfile(Base):
     __tablename__ = "student_profiles"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
     )
 
     institution: Mapped[str | None] = mapped_column(String(200), nullable=True)
@@ -432,9 +433,9 @@ class StudentProfile(Base):
 class StudentActivity(Base):
     __tablename__ = "student_activities"
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid_str)
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
     user_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
     section: Mapped[str] = mapped_column(String(24), nullable=False)
     category: Mapped[str] = mapped_column(String(32), default="other", nullable=False)
