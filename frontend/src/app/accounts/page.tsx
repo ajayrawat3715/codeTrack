@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, CheckCircle2, Copy, ExternalLink, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { Navbar } from "@/components/ui/Navbar";
-import { api, clearToken, getToken } from "@/lib/api";
+import { ApiError, api, clearToken, getToken } from "@/lib/api";
 import type { PlatformAccount, SupportedPlatform, UserProfile } from "@/types/api";
 
 export default function AccountsPage() {
@@ -29,7 +29,12 @@ export default function AccountsPage() {
       setAccounts(list);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.toLowerCase().includes("authentication") || msg.toLowerCase().includes("token")) {
+      if (
+        (err instanceof ApiError && err.status === 401) ||
+        msg.toLowerCase().includes("authentication") ||
+        msg.toLowerCase().includes("token") ||
+        msg.toLowerCase().includes("user not found")
+      ) {
         clearToken();
         router.replace("/login");
       }

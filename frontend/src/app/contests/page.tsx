@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Calendar, ExternalLink, Plus, RefreshCw } from "lucide-react";
 import { Navbar } from "@/components/ui/Navbar";
-import { api, clearToken, getToken } from "@/lib/api";
+import { ApiError, api, clearToken, getToken } from "@/lib/api";
 import type { UpcomingContest, UserProfile } from "@/types/api";
 
 const PLATFORM_BADGE: Record<string, string> = {
@@ -52,7 +52,12 @@ export default function ContestsPage() {
       setContests(list);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.toLowerCase().includes("authentication") || msg.toLowerCase().includes("token")) {
+      if (
+        (err instanceof ApiError && err.status === 401) ||
+        msg.toLowerCase().includes("authentication") ||
+        msg.toLowerCase().includes("token") ||
+        msg.toLowerCase().includes("user not found")
+      ) {
         clearToken();
         router.replace("/login");
       }

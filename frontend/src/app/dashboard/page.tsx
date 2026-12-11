@@ -14,7 +14,7 @@ import { RankBanner } from "@/components/dashboard/RankBanner";
 import { TaskList } from "@/components/tasks/TaskList";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { Navbar } from "@/components/ui/Navbar";
-import { api, clearToken, getToken } from "@/lib/api";
+import { ApiError, api, clearToken, getToken } from "@/lib/api";
 import type { DashboardData, UserProfile } from "@/types/api";
 
 export default function DashboardPage() {
@@ -39,7 +39,12 @@ export default function DashboardPage() {
       setError(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to load dashboard";
-      if (msg.toLowerCase().includes("authentication") || msg.toLowerCase().includes("token")) {
+      if (
+        (err instanceof ApiError && err.status === 401) ||
+        msg.toLowerCase().includes("authentication") ||
+        msg.toLowerCase().includes("token") ||
+        msg.toLowerCase().includes("user not found")
+      ) {
         clearToken();
         router.replace("/login");
         return;

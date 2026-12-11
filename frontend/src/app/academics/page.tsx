@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { ConfettiBurst } from "@/components/ui/ConfettiBurst";
 import { Navbar } from "@/components/ui/Navbar";
-import { api, clearToken, getToken } from "@/lib/api";
+import { ApiError, api, clearToken, getToken } from "@/lib/api";
 import type { StudentActivity, StudentProfileData, UserProfile } from "@/types/api";
 
 const COURSEWORK_SUGGESTIONS = [
@@ -130,7 +130,12 @@ export default function AcademicsPage() {
       hydrate(prof);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.toLowerCase().includes("authentication") || msg.toLowerCase().includes("token")) {
+      if (
+        (err instanceof ApiError && err.status === 401) ||
+        msg.toLowerCase().includes("authentication") ||
+        msg.toLowerCase().includes("token") ||
+        msg.toLowerCase().includes("user not found")
+      ) {
         clearToken();
         router.replace("/login");
       } else {
