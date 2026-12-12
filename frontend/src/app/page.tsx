@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getToken } from "@/lib/api";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function HomePage() {
   const router = useRouter();
@@ -26,6 +27,9 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-16 relative">
+      <div className="fixed top-4 right-4 z-30">
+        <ThemeToggle />
+      </div>
       <div className="max-w-4xl text-center animate-fade-up">
         {/* Floating live preview pills */}
         <div className="mb-6 flex flex-wrap items-center justify-center gap-2.5 text-xs font-medium">

@@ -6,6 +6,7 @@ import { ActivityHeatmap } from "@/components/charts/ActivityHeatmap";
 import { DifficultyChart } from "@/components/charts/DifficultyChart";
 import { RatingGraph } from "@/components/charts/RatingGraph";
 import { api } from "@/lib/api";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import type { DashboardData } from "@/types/api";
 
 export default function PublicProfilePage() {
@@ -41,12 +42,17 @@ export default function PublicProfilePage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-10 space-y-6">
       <div className="glass-card rounded-2xl p-6 animate-fade-up">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">
-          @{username} <span className="gradient-text">on CodeTrack</span>
-        </h1>
-        <p className="text-sm text-slate-400 mt-1">
-          Total solved: {data.total_solved} · Current streak: {data.streaks.current_streak}d
-        </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white">
+              @{username} <span className="gradient-text">on CodeTrack</span>
+            </h1>
+            <p className="text-sm text-slate-400 mt-1">
+              Total solved: {data.total_solved} · Current streak: {data.streaks.current_streak}d
+            </p>
+          </div>
+          <ThemeToggle />
+        </div>
 
         {data.student_profile && (
           <div className="mt-4 pt-4 border-t border-white/10 space-y-3">

@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { clearToken } from "@/lib/api";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -70,13 +71,14 @@ export function Navbar({ displayName }: { displayName?: string }) {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           {displayName && (
             <span className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-200 sm:inline-flex">
               <Sparkles className="h-3 w-3 text-fuchsia-400" />
               {displayName}
             </span>
           )}
+          <ThemeToggle />
           <button
             onClick={handleLogout}
             className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-400/30 hover:bg-rose-500/10 hover:text-rose-200 active:scale-95"
