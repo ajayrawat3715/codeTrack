@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SnowEffect } from "@/components/ui/SnowEffect";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default function RootLayout({
       <body className="min-h-screen antialiased relative selection:bg-fuchsia-500/30 selection:text-white">
         <div className="aurora-bg" aria-hidden="true" />
         <div className="cyber-grid" aria-hidden="true" />
+        <SnowEffect />
         {children}
       </body>
     </html>

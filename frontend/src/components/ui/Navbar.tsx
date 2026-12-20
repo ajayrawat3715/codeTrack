@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { clearToken } from "@/lib/api";
+import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 const NAV_ITEMS = [
@@ -78,6 +79,7 @@ export function Navbar({ displayName }: { displayName?: string }) {
               {displayName}
             </span>
           )}
+          <SnowToggle />
           <ThemeToggle />
           <button
             onClick={handleLogout}

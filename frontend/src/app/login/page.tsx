@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Code2, Sparkles } from "lucide-react";
 import { api, setToken } from "@/lib/api";
+import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function LoginPage() {
@@ -35,7 +36,8 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-12 relative">
-      <div className="fixed top-4 right-4 z-30">
+      <div className="fixed top-4 right-4 z-30 flex items-center gap-2">
+        <SnowToggle />
         <ThemeToggle />
       </div>
       <div className="relative w-full max-w-md animate-fade-up">

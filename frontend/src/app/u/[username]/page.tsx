@@ -6,6 +6,7 @@ import { ActivityHeatmap } from "@/components/charts/ActivityHeatmap";
 import { DifficultyChart } from "@/components/charts/DifficultyChart";
 import { RatingGraph } from "@/components/charts/RatingGraph";
 import { api } from "@/lib/api";
+import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import type { DashboardData } from "@/types/api";
 
@@ -51,7 +52,10 @@ export default function PublicProfilePage() {
               Total solved: {data.total_solved} · Current streak: {data.streaks.current_streak}d
             </p>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <SnowToggle />
+            <ThemeToggle />
+          </div>
         </div>
 
         {data.student_profile && (

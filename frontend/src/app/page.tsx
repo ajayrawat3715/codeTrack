@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getToken } from "@/lib/api";
+import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function HomePage() {
@@ -27,7 +28,8 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-16 relative">
-      <div className="fixed top-4 right-4 z-30">
+      <div className="fixed top-4 right-4 z-30 flex items-center gap-2">
+        <SnowToggle />
         <ThemeToggle />
       </div>
       <div className="max-w-4xl text-center animate-fade-up">
