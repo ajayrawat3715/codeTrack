@@ -8,6 +8,7 @@ import type {
   DashboardData,
   DsaSheetDetail,
   DsaSheetItem,
+  DsaSheetReader,
   DsaSheetSummary,
   GoalItem,
   PlatformAccount,
@@ -236,6 +237,9 @@ export const api = {
   },
   getSheet(sheetId: string) {
     return request<DsaSheetDetail>(`/sheets/${sheetId}`);
+  },
+  getSheetReader(sheetId: string) {
+    return request<DsaSheetReader>(`/sheets/${sheetId}/reader`);
   },
   addSheetItem(
     sheetId: string,

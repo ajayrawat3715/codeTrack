@@ -45,6 +45,27 @@ def test_google_sheets_and_github_url_transforms() -> None:
     assert gh_fetch == "https://raw.githubusercontent.com/example/dsa/main/README.md"
     assert gh_embed == "https://github.com/example/dsa/blob/main/README.md"
 
+    gh_root_fetch, _ = build_urls_for_sheet("https://github.com/example/dsa")
+    assert gh_root_fetch == "https://raw.githubusercontent.com/example/dsa/HEAD/README.md"
+
+    nc_fetch, _ = build_urls_for_sheet("https://neetcode.io/practice?tab=blind75")
+    assert nc_fetch.endswith(".problemSiteData.json")
+
+    nc_json = '[{"blind75": true, "neetcode150": true, "problem": "Two Sum", "pattern": "Arrays", "link": "two-sum/", "difficulty": "Easy"}, {"blind75": false, "neetcode150": true, "problem": "3Sum", "pattern": "Two Pointers", "link": "3sum/", "difficulty": "Medium"}]'
+    title_b75, items_b75 = parse_sheet_content(
+        nc_json,
+        "application/json",
+        nc_fetch,
+        source_url="https://neetcode.io/practice?tab=blind75",
+    )
+    assert title_b75 == "Blind 75"
+    assert len(items_b75) == 1
+    assert items_b75[0]["title"] == "Two Sum"
+
+    tuf_html = r'<html><script>self.__next_f.push([1,"[\"item\",\"practice\",\"Palindrome Number\",\"x\",\"category\":\"basic-maths\",\"https://leetcode.com/problems/palindrome-number/\"]"])</script></html>'
+    _, tuf_items = parse_sheet_content(tuf_html, "text/html", "https://takeuforward.org/strivers-a2z")
+    assert any(i["problem_url"] == "https://leetcode.com/problems/palindrome-number/" for i in tuf_items)
+
 
 def test_parse_markdown_and_csv_sheets() -> None:
     md = """# Blind 75
@@ -175,6 +196,13 @@ async def test_sheet_routes_and_auto_match() -> None:
         )
         assert patch_res.status_code == 200
         assert patch_res.json()["completed"] is False
+
+        # In-app reader returns safe rendered HTML for parsed sheet
+        reader_res = await client.get(f"/api/v1/sheets/{sheet_id}/reader", headers=headers)
+        assert reader_res.status_code == 200
+        reader_payload = reader_res.json()
+        assert reader_payload["content_kind"] == "reader"
+        assert "Two Sum" in (reader_payload["reader_html"] or "")
 
         del_res = await client.delete(f"/api/v1/sheets/{sheet_id}", headers=headers)
         assert del_res.status_code == 204

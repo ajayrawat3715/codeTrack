@@ -51,3 +51,13 @@ class DsaSheetSummaryResponse(BaseModel):
 
 class DsaSheetDetailResponse(DsaSheetSummaryResponse):
     items: list[DsaSheetItemResponse]
+
+
+class DsaSheetReaderResponse(BaseModel):
+    sheet_id: str
+    title: str
+    source_url: str
+    embed_url: str
+    can_iframe: bool
+    content_kind: Literal["iframe", "reader", "markdown", "unavailable"]
+    reader_html: str | None = None

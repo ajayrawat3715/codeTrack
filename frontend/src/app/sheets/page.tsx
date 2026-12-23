@@ -17,7 +17,13 @@ import {
 import { ConfettiBurst } from "@/components/ui/ConfettiBurst";
 import { Navbar } from "@/components/ui/Navbar";
 import { ApiError, api, clearToken, getToken } from "@/lib/api";
-import type { DsaSheetDetail, DsaSheetItem, DsaSheetSummary, UserProfile } from "@/types/api";
+import type {
+  DsaSheetDetail,
+  DsaSheetItem,
+  DsaSheetReader,
+  DsaSheetSummary,
+  UserProfile,
+} from "@/types/api";
 
 const POPULAR_SHEETS = [
   {
@@ -32,8 +38,8 @@ const POPULAR_SHEETS = [
   },
   {
     label: "🚀 Blind 75",
-    title: "Blind 75 LeetCode",
-    url: "https://github.com/hxu296/leetcode-company-wise-problems-2022",
+    title: "Blind 75",
+    url: "https://neetcode.io/practice?tab=blind75",
   },
 ];
 
@@ -52,6 +58,8 @@ export default function SheetsPage() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [readerData, setReaderData] = useState<DsaSheetReader | null>(null);
+  const [readerLoading, setReaderLoading] = useState(false);
 
   // Manual problem addition state
   const [showAddItem, setShowAddItem] = useState(false);
@@ -61,6 +69,7 @@ export default function SheetsPage() {
 
   const openSheet = useCallback(async (sheetId: string) => {
     try {
+      setReaderData(null);
       const detail = await api.getSheet(sheetId);
       setActiveSheet(detail);
       setViewMode(detail.total_count > 0 ? "checklist" : "embed");
@@ -69,12 +78,44 @@ export default function SheetsPage() {
     }
   }, []);
 
+  const openSheetUrl = useCallback(async (rawUrl: string, customTitle?: string) => {
+    const cleanUrl = rawUrl.trim();
+    if (!cleanUrl) return;
+    setImporting(true);
+    setError(null);
+    setToast(null);
+    setReaderData(null);
+    try {
+      const created = await api.createSheet(cleanUrl, customTitle?.trim() || undefined);
+      setUrlInput("");
+      setTitleInput("");
+      setSheets((prev) => [created, ...prev.filter((s) => s.id !== created.id)]);
+      setActiveSheet(created);
+      setViewMode(created.total_count > 0 ? "checklist" : "embed");
+      setToast(
+        created.total_count > 0
+          ? `Opened "${created.title}" inside CodeTrack with ${created.total_count} problems!`
+          : `Opened "${created.title}" in CodeTrack In-App Reader.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open DSA sheet URL");
+    } finally {
+      setImporting(false);
+    }
+  }, []);
+
   const loadAll = useCallback(async () => {
     try {
       const [me, list] = await Promise.all([api.me(), api.listSheets()]);
       setUser(me);
       setSheets(list);
-      if (list.length > 0) {
+      const queryUrl =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("url")
+          : null;
+      if (queryUrl) {
+        await openSheetUrl(queryUrl);
+      } else if (list.length > 0) {
         await openSheet(list[0].id);
       }
     } catch (err) {
@@ -93,7 +134,7 @@ export default function SheetsPage() {
     } finally {
       setLoading(false);
     }
-  }, [openSheet, router]);
+  }, [openSheet, openSheetUrl, router]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -103,29 +144,30 @@ export default function SheetsPage() {
     loadAll();
   }, [loadAll, router]);
 
+  useEffect(() => {
+    if (viewMode !== "embed" || !activeSheet) return;
+    if (readerData?.sheet_id === activeSheet.id) return;
+    let cancelled = false;
+    setReaderLoading(true);
+    api
+      .getSheetReader(activeSheet.id)
+      .then((res) => {
+        if (!cancelled) setReaderData(res);
+      })
+      .catch(() => {
+        if (!cancelled) setReaderData(null);
+      })
+      .finally(() => {
+        if (!cancelled) setReaderLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMode, activeSheet, readerData]);
+
   const handleImportUrl = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!urlInput.trim()) return;
-    setImporting(true);
-    setError(null);
-    setToast(null);
-    try {
-      const created = await api.createSheet(urlInput.trim(), titleInput.trim() || undefined);
-      setUrlInput("");
-      setTitleInput("");
-      setSheets((prev) => [created, ...prev]);
-      setActiveSheet(created);
-      setViewMode(created.total_count > 0 ? "checklist" : "embed");
-      setToast(
-        created.total_count > 0
-          ? `Imported "${created.title}" with ${created.total_count} problems!`
-          : `Opened "${created.title}" in CodeTrack Web Embed view.`
-      );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not open DSA sheet URL");
-    } finally {
-      setImporting(false);
-    }
+    await openSheetUrl(urlInput, titleInput);
   };
 
   const handleToggleItem = async (item: DsaSheetItem) => {
@@ -298,16 +340,14 @@ export default function SheetsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="text-slate-400">Quick fill:</span>
+            <span className="text-slate-400">Open directly:</span>
             {POPULAR_SHEETS.map((preset) => (
               <button
                 key={preset.title}
                 type="button"
-                onClick={() => {
-                  setUrlInput(preset.url);
-                  setTitleInput(preset.title);
-                }}
-                className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 hover:border-indigo-400/40 hover:bg-indigo-500/15 transition"
+                disabled={importing}
+                onClick={() => openSheetUrl(preset.url, preset.title)}
+                className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-slate-200 hover:border-indigo-400/40 hover:bg-indigo-500/15 disabled:opacity-50 transition"
               >
                 {preset.label}
               </button>
@@ -458,16 +498,38 @@ export default function SheetsPage() {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between text-xs text-slate-400">
                         <span>
-                          Showing live embed inside CodeTrack. (Some sites block iframes via X-Frame-Options — use <strong>Open original sheet</strong> or <strong>Checklist</strong> if blank.)
+                          {readerData?.can_iframe
+                            ? "Live interactive embed inside CodeTrack."
+                            : "Rendered directly inside CodeTrack In-App Reader (works even when external sites block iframes)."}
                         </span>
                       </div>
                       <div className="overflow-hidden rounded-xl border border-white/10 bg-slate-950 h-[620px]">
-                        <iframe
-                          src={activeSheet.embed_url}
-                          title={activeSheet.title}
-                          className="h-full w-full"
-                          sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
-                        />
+                        {readerLoading ? (
+                          <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                            Opening sheet inside CodeTrack...
+                          </div>
+                        ) : readerData?.can_iframe ? (
+                          <iframe
+                            src={readerData.embed_url}
+                            title={activeSheet.title}
+                            className="h-full w-full"
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                          />
+                        ) : readerData?.reader_html ? (
+                          <iframe
+                            srcDoc={readerData.reader_html}
+                            title={activeSheet.title}
+                            className="h-full w-full"
+                            sandbox="allow-popups allow-popups-to-escape-sandbox"
+                          />
+                        ) : (
+                          <iframe
+                            src={activeSheet.embed_url}
+                            title={activeSheet.title}
+                            className="h-full w-full"
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                          />
+                        )}
                       </div>
                     </div>
                   ) : (

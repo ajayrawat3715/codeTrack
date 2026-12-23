@@ -7,13 +7,14 @@ from datetime import UTC, datetime
 import html
 import io
 import ipaddress
+import json
 import logging
 import re
 import socket
 from urllib.parse import urljoin, urlparse
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.tables import DsaSheet, DsaSheetItem, PlatformAccount, Submission, User
@@ -91,6 +92,20 @@ def build_urls_for_sheet(source_url: str) -> tuple[str, str]:
         raw_path = parsed.path.replace("/blob/", "/", 1)
         return f"https://raw.githubusercontent.com{raw_path}", source_url
 
+    # GitHub repo root (https://github.com/<owner>/<repo>) -> HEAD README.md
+    if host == "github.com":
+        parts = [p for p in parsed.path.split("/") if p]
+        if len(parts) == 2:
+            owner, repo = parts
+            return f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/README.md", source_url
+
+    # NeetCode practice/sheets -> structured problem dataset JSON
+    if "neetcode.io" in host:
+        return (
+            "https://raw.githubusercontent.com/neetcode-gh/leetcode/main/.problemSiteData.json",
+            source_url,
+        )
+
     return source_url, source_url
 
 
@@ -115,12 +130,70 @@ def _guess_difficulty(text: str) -> str:
     return "unknown"
 
 
+def _prettify_topic(raw: str) -> str:
+    cleaned = re.sub(r"[-_]+", " ", raw).strip()
+    return cleaned.title() if cleaned else "General"
+
+
+def _extract_embedded_dsa_items(content: str) -> list[dict[str, str | None]]:
+    """Extract problem titles/topics/URLs embedded in Next.js/RSC payloads (e.g. TakeUForward)."""
+    unescaped = content.replace('\\"', '"').replace("\\/", "/")
+    if "leetcode.com/problems/" not in unescaped and "takeuforward.org/plus/dsa/problems/" not in unescaped:
+        return []
+
+    results: list[dict[str, str | None]] = []
+    seen: set[str] = set()
+
+    # Pattern matching TakeUForward RSC syllabus items:
+    # "item","practice","<Title>",...,"category":"<Topic>",...,"https://leetcode.com/problems/<slug>/"
+    tuf_pattern = re.compile(
+        r'"item","practice","([^"]{2,180})".{0,900}?"category":"([^"]{1,80})".{0,1200}?"(https://(?:leetcode\.com/problems|takeuforward\.org/plus/dsa/problems|www\.geeksforgeeks\.org/problems|codeforces\.com/problemset/problem)/[^"\\]+)"',
+        re.DOTALL,
+    )
+    for title, category, url in tuf_pattern.findall(unescaped):
+        key = f"{title.lower()}|{url}"
+        if key in seen:
+            continue
+        seen.add(key)
+        results.append(
+            {
+                "title": title.strip(),
+                "problem_url": url.strip(),
+                "topic": _prettify_topic(category),
+                "difficulty": _guess_difficulty(title),
+                "platform": _detect_platform(url),
+            }
+        )
+
+    if results:
+        return results[:500]
+
+    # Generic fallback for embedded JSON containing leetcode.com/problems/<slug>
+    for m in re.finditer(r'https://leetcode\.com/problems/([a-z0-9-]+)/?', unescaped):
+        slug = m.group(1)
+        url = f"https://leetcode.com/problems/{slug}/"
+        if url in seen:
+            continue
+        seen.add(url)
+        results.append(
+            {
+                "title": _prettify_topic(slug),
+                "problem_url": url,
+                "topic": "General",
+                "difficulty": "unknown",
+                "platform": "leetcode",
+            }
+        )
+    return results[:500]
+
+
 def parse_sheet_content(
     content: str,
     content_type: str,
     base_url: str,
+    source_url: str = "",
 ) -> tuple[str | None, list[dict[str, str | None]]]:
-    """Extract (detected_title, items[]) from CSV, Markdown, or HTML."""
+    """Extract (detected_title, items[]) from JSON, CSV, Markdown, or HTML."""
     items: list[dict[str, str | None]] = []
     seen_keys: set[str] = set()
     detected_title: str | None = None
@@ -150,6 +223,36 @@ def parse_sheet_content(
 
     lowered_ct = content_type.lower()
 
+    # 0. Structured JSON (e.g. NeetCode .problemSiteData.json)
+    if "json" in lowered_ct or base_url.endswith(".json"):
+        try:
+            payload = json.loads(content)
+            if isinstance(payload, list):
+                hint = (source_url or base_url).lower()
+                only_blind75 = "blind" in hint or "75" in hint
+                only_nc150 = "150" in hint or ("neetcode.io" in hint and not only_blind75 and "all" not in hint)
+                for row in payload:
+                    if not isinstance(row, dict):
+                        continue
+                    if only_blind75 and not row.get("blind75"):
+                        continue
+                    if only_nc150 and not row.get("neetcode150"):
+                        continue
+                    title = str(row.get("problem") or row.get("title") or "").strip()
+                    link = str(row.get("link") or "").strip()
+                    url = (
+                        link
+                        if link.startswith(("http://", "https://"))
+                        else (f"https://leetcode.com/problems/{link.lstrip('/')}" if link else None)
+                    )
+                    topic = str(row.get("pattern") or row.get("topic") or "General")
+                    diff = _guess_difficulty(str(row.get("difficulty") or ""))
+                    _add_item(title, url, topic=topic, difficulty=diff)
+                sheet_name = "Blind 75" if only_blind75 else ("NeetCode 150" if only_nc150 else "NeetCode Sheet")
+                return sheet_name, items[:500]
+        except Exception:  # noqa: BLE001
+            pass
+
     # 1. CSV (e.g., public Google Sheet export)
     if "csv" in lowered_ct:
         reader = csv.reader(io.StringIO(content))
@@ -164,7 +267,7 @@ def parse_sheet_content(
             topic = text_cells[0] if len(text_cells) >= 2 and text_cells[0] != title else "General"
             diff = _guess_difficulty(" ".join(text_cells))
             _add_item(title, url_in_row, topic=topic, difficulty=diff)
-        return None, items[:300]
+        return None, items[:500]
 
     # 2. Markdown (e.g., GitHub README / sheet .md)
     if "markdown" in lowered_ct or base_url.endswith(".md") or "raw.githubusercontent.com" in base_url:
@@ -183,7 +286,7 @@ def parse_sheet_content(
                 diff = _guess_difficulty(line)
                 _add_item(link_title, link_url, topic=current_topic, difficulty=diff)
         if items:
-            return detected_title, items[:300]
+            return detected_title, items[:500]
 
     # 3. HTML page
     title_match = re.search(r"<title[^>]*>([\s\S]*?)</title>", content, re.IGNORECASE)
@@ -209,11 +312,15 @@ def parse_sheet_content(
         else:
             fallback_candidates.append((inner_text, abs_url))
 
+    embedded = _extract_embedded_dsa_items(content)
+    if len(embedded) > len(problem_candidates):
+        return detected_title, embedded[:500]
+
     chosen = problem_candidates if problem_candidates else fallback_candidates[:50]
     for title, url in chosen:
         _add_item(title, url, topic="General", difficulty=_guess_difficulty(title))
 
-    return detected_title, items[:300]
+    return detected_title, items[:500]
 
 
 def _normalize_url_key(url: str | None) -> str | None:
@@ -278,6 +385,163 @@ async def auto_match_sheet_solved_items(
     return matched
 
 
+def _sanitize_html_for_reader(raw_html: str, base_url: str) -> str:
+    """Strip scripts/frames/inline handlers and add a target=_blank base for safe srcDoc reading."""
+    cleaned = re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", raw_html, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<(iframe|object|embed|noscript)\b[^>]*>[\s\S]*?</\1>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<meta\b[^>]*http-equiv=[\"']?Content-Security-Policy[\"']?[^>]*>", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+on[a-z]+\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", "", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"(href|src)\s*=\s*([\"'])\s*javascript:[^\"']*\2", r'\1="#"', cleaned, flags=re.IGNORECASE)
+    head_inject = (
+        f'<base href="{html.escape(base_url, quote=True)}" target="_blank" />'
+        "<style>body{font-family:system-ui,-apple-system,sans-serif;line-height:1.6;padding:20px;max-width:1040px;margin:0 auto;}</style>"
+    )
+    if re.search(r"<head[^>]*>", cleaned, flags=re.IGNORECASE):
+        return re.sub(r"(<head[^>]*>)", rf"\1{head_inject}", cleaned, count=1, flags=re.IGNORECASE)
+    return f"<!doctype html><html><head>{head_inject}</head><body>{cleaned}</body></html>"
+
+
+def _render_items_reader_html(title: str, source_url: str, items: list[DsaSheetItem]) -> str:
+    """Render an interactive-style clean HTML table for sheets whose origin blocks iframes or renders via JS."""
+    rows_html = []
+    for idx, item in enumerate(items, start=1):
+        safe_title = html.escape(item.title)
+        safe_topic = html.escape(item.topic or "General")
+        safe_diff = html.escape(item.difficulty or "unknown")
+        status_pill = "Solved" if item.completed else "Pending"
+        status_cls = "done" if item.completed else "todo"
+        if item.problem_url:
+            safe_href = html.escape(item.problem_url, quote=True)
+            title_cell = f'<a href="{safe_href}" target="_blank" rel="noreferrer">{safe_title} &#8599;</a>'
+        else:
+            title_cell = safe_title
+        rows_html.append(
+            f"<tr><td>{idx}</td><td>{title_cell}</td><td><span class='pill'>{safe_topic}</span></td>"
+            f"<td>{safe_diff}</td><td><span class='status {status_cls}'>{status_pill}</span></td></tr>"
+        )
+    safe_sheet_title = html.escape(title)
+    safe_src = html.escape(source_url, quote=True)
+    return (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<style>"
+        "body{margin:0;padding:20px;background:#090d1a;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;}"
+        "h1{font-size:18px;margin:0 0 6px;color:#fff;}p{margin:0 0 16px;font-size:12px;color:#94a3b8;}"
+        "a{color:#93c5fd;text-decoration:none;font-weight:500;}a:hover{text-decoration:underline;}"
+        "table{width:100%;border-collapse:collapse;font-size:13px;background:#0f172a;border-radius:10px;overflow:hidden;}"
+        "th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(148,163,184,.14);}"
+        "th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#94a3b8;background:#111b33;}"
+        ".pill{background:rgba(99,102,241,.18);color:#c7d2fe;padding:2px 8px;border-radius:999px;font-size:11px;}"
+        ".status{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}"
+        ".done{background:rgba(16,185,129,.18);color:#6ee7b7;}.todo{background:rgba(148,163,184,.14);color:#cbd5e1;}"
+        "</style></head><body>"
+        f"<h1>{safe_sheet_title}</h1>"
+        f"<p>Rendered directly inside CodeTrack from <a href='{safe_src}' target='_blank' rel='noreferrer'>{safe_src}</a></p>"
+        "<table><thead><tr><th>#</th><th>Problem</th><th>Topic</th><th>Difficulty</th><th>Status</th></tr></thead>"
+        f"<tbody>{''.join(rows_html)}</tbody></table></body></html>"
+    )
+
+
+async def build_sheet_reader_payload(
+    db: AsyncSession,
+    sheet: DsaSheet,
+) -> dict[str, object]:
+    """Check whether a sheet supports iframe embedding or serve a safe in-app reader HTML."""
+    items = list(
+        (
+            await db.execute(
+                select(DsaSheetItem)
+                .where(DsaSheetItem.sheet_id == sheet.id)
+                .order_by(DsaSheetItem.position.asc(), DsaSheetItem.created_at.asc())
+            )
+        ).scalars()
+    )
+    fetch_url, embed_url = build_urls_for_sheet(sheet.source_url)
+    parsed_embed = urlparse(embed_url)
+    if "docs.google.com" in (parsed_embed.hostname or "").lower() and "/preview" in parsed_embed.path:
+        return {
+            "sheet_id": sheet.id,
+            "title": sheet.title,
+            "source_url": sheet.source_url,
+            "embed_url": embed_url,
+            "can_iframe": True,
+            "content_kind": "iframe",
+            "reader_html": None,
+        }
+
+    # If we already extracted structured items (e.g. NeetCode, Striver A2Z, GitHub README),
+    # render a clean, fast CodeTrack in-app reader table directly when external sites block iframes.
+    if items:
+        return {
+            "sheet_id": sheet.id,
+            "title": sheet.title,
+            "source_url": sheet.source_url,
+            "embed_url": embed_url,
+            "can_iframe": False,
+            "content_kind": "reader",
+            "reader_html": _render_items_reader_html(sheet.title, sheet.source_url, items),
+        }
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=12.0,
+            follow_redirects=True,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; CodeTrack/1.0)"},
+        ) as client:
+            resp = await client.get(fetch_url)
+    except Exception:  # noqa: BLE001
+        return {
+            "sheet_id": sheet.id,
+            "title": sheet.title,
+            "source_url": sheet.source_url,
+            "embed_url": embed_url,
+            "can_iframe": False,
+            "content_kind": "unavailable",
+            "reader_html": None,
+        }
+
+    xfo = (resp.headers.get("x-frame-options") or "").lower()
+    csp = (resp.headers.get("content-security-policy") or "").lower()
+    blocks_iframe = bool(xfo) or ("frame-ancestors" in csp)
+    ct = (resp.headers.get("content-type") or "").lower()
+
+    if not blocks_iframe and "html" in ct and not fetch_url.endswith((".md", ".json", ".csv")):
+        return {
+            "sheet_id": sheet.id,
+            "title": sheet.title,
+            "source_url": sheet.source_url,
+            "embed_url": embed_url,
+            "can_iframe": True,
+            "content_kind": "iframe",
+            "reader_html": None,
+        }
+
+    if "html" in ct:
+        return {
+            "sheet_id": sheet.id,
+            "title": sheet.title,
+            "source_url": sheet.source_url,
+            "embed_url": embed_url,
+            "can_iframe": False,
+            "content_kind": "reader",
+            "reader_html": _sanitize_html_for_reader(resp.text[:1_500_000], sheet.source_url),
+        }
+
+    escaped = html.escape(resp.text[:200_000])
+    pre_html = (
+        "<!doctype html><html><body style='margin:0;padding:20px;background:#090d1a;color:#e2e8f0;"
+        f"font-family:ui-monospace,monospace;font-size:12px;white-space:pre-wrap;'>{escaped}</body></html>"
+    )
+    return {
+        "sheet_id": sheet.id,
+        "title": sheet.title,
+        "source_url": sheet.source_url,
+        "embed_url": embed_url,
+        "can_iframe": False,
+        "content_kind": "markdown",
+        "reader_html": pre_html,
+    }
+
+
 async def create_dsa_sheet_from_url(
     db: AsyncSession,
     user: User,
@@ -286,6 +550,28 @@ async def create_dsa_sheet_from_url(
 ) -> DsaSheet:
     source_url = validate_public_http_url(raw_url)
     fetch_url, embed_url = build_urls_for_sheet(source_url)
+
+    existing_sheet = (
+        await db.execute(
+            select(DsaSheet)
+            .where(DsaSheet.user_id == user.id, DsaSheet.source_url == source_url)
+            .order_by(DsaSheet.created_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+    if existing_sheet is not None:
+        existing_items = list(
+            (
+                await db.execute(
+                    select(DsaSheetItem).where(DsaSheetItem.sheet_id == existing_sheet.id)
+                )
+            ).scalars()
+        )
+        if existing_items:
+            await auto_match_sheet_solved_items(db, user, existing_sheet)
+            await db.refresh(existing_sheet)
+            return existing_sheet
 
     import_status = "parsed"
     last_error: str | None = None
@@ -296,35 +582,43 @@ async def create_dsa_sheet_from_url(
         async with httpx.AsyncClient(
             timeout=12.0,
             follow_redirects=True,
-            headers={"User-Agent": "CodeTrack/1.0 (+https://codetrack.local)"},
+            headers={"User-Agent": "Mozilla/5.0 (compatible; CodeTrack/1.0)"},
         ) as client:
             resp = await client.get(fetch_url)
         if resp.status_code == 200:
             body = resp.text[:2_000_000]
             ct = resp.headers.get("Content-Type", "")
-            parsed_title, parsed_items = parse_sheet_content(body, ct, fetch_url)
+            parsed_title, parsed_items = parse_sheet_content(body, ct, fetch_url, source_url=source_url)
             if not parsed_items:
                 import_status = "embed_only"
-                last_error = "Could not extract problem links automatically; opened in Web Embed view."
+                last_error = "Could not extract problem links automatically; opened in CodeTrack In-App Reader."
         else:
             import_status = "embed_only"
-            last_error = f"Source returned HTTP {resp.status_code}; saved for Web Embed / manual tracking."
+            last_error = f"Source returned HTTP {resp.status_code}; opened in CodeTrack In-App Reader."
     except Exception as exc:  # noqa: BLE001
         import_status = "embed_only"
-        last_error = f"Could not fetch sheet directly ({exc}); saved for Web Embed / manual tracking."
+        last_error = f"Could not fetch sheet directly ({exc}); opened in CodeTrack In-App Reader."
 
     host_fallback = urlparse(source_url).hostname or "DSA Sheet"
     final_title = (custom_title or "").strip() or parsed_title or host_fallback
 
-    sheet = DsaSheet(
-        user_id=user.id,
-        title=final_title[:200],
-        source_url=source_url,
-        embed_url=embed_url,
-        import_status=import_status,
-        last_error=last_error,
-    )
-    db.add(sheet)
+    if existing_sheet is not None:
+        existing_sheet.title = final_title[:200]
+        existing_sheet.embed_url = embed_url
+        existing_sheet.import_status = import_status
+        existing_sheet.last_error = last_error
+        sheet = existing_sheet
+        await db.execute(delete(DsaSheetItem).where(DsaSheetItem.sheet_id == sheet.id))
+    else:
+        sheet = DsaSheet(
+            user_id=user.id,
+            title=final_title[:200],
+            source_url=source_url,
+            embed_url=embed_url,
+            import_status=import_status,
+            last_error=last_error,
+        )
+        db.add(sheet)
     await db.flush()
 
     for idx, item_data in enumerate(parsed_items):

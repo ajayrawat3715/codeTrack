@@ -191,6 +191,16 @@ export interface DsaSheetDetail extends DsaSheetSummary {
   items: DsaSheetItem[];
 }
 
+export interface DsaSheetReader {
+  sheet_id: string;
+  title: string;
+  source_url: string;
+  embed_url: string;
+  can_iframe: boolean;
+  content_kind: "iframe" | "reader" | "markdown" | "unavailable";
+  reader_html: string | null;
+}
+
 export interface StudentActivity {
   id: string;
   section: "academic" | "non_academic" | string;

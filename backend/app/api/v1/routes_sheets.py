@@ -16,12 +16,14 @@ from app.schemas.sheets import (
     CreateSheetItemRequest,
     DsaSheetDetailResponse,
     DsaSheetItemResponse,
+    DsaSheetReaderResponse,
     DsaSheetSummaryResponse,
     UpdateSheetItemRequest,
 )
 from app.services.sheet_service import (
     _detect_platform,
     auto_match_sheet_solved_items,
+    build_sheet_reader_payload,
     create_dsa_sheet_from_url,
     validate_public_http_url,
 )
@@ -116,6 +118,24 @@ async def get_sheet(
         **summary.model_dump(),
         items=[DsaSheetItemResponse.model_validate(i) for i in items],
     )
+
+
+@router.get("/{sheet_id}/reader", response_model=DsaSheetReaderResponse)
+async def get_sheet_reader(
+    sheet_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DsaSheetReaderResponse:
+    sheet = (
+        await db.execute(
+            select(DsaSheet).where(DsaSheet.id == sheet_id, DsaSheet.user_id == current_user.id)
+        )
+    ).scalar_one_or_none()
+    if sheet is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="DSA sheet not found")
+
+    payload = await build_sheet_reader_payload(db, sheet)
+    return DsaSheetReaderResponse(**payload)
 
 
 @router.post(
