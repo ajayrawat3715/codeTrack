@@ -13,6 +13,8 @@ interface Flake {
   r: number;
   vy: number;
   vx: number;
+  pushX: number;
+  pushY: number;
   phase: number;
   amp: number;
   alpha: number;
@@ -124,7 +126,7 @@ export function SnowEffect() {
     };
     resize();
 
-    const flakeCount = width < 640 ? 42 : 70;
+    const flakeCount = width < 640 ? 48 : 80;
     const createFlake = (randomY: boolean): Flake => {
       const radius = 1.2 + Math.random() * 2.8;
       return {
@@ -133,6 +135,8 @@ export function SnowEffect() {
         r: radius,
         vy: 0.45 + radius * 0.38 + Math.random() * 0.35,
         vx: -0.2 + Math.random() * 0.4,
+        pushX: 0,
+        pushY: 0,
         phase: Math.random() * Math.PI * 2,
         amp: 0.35 + Math.random() * 0.65,
         alpha: 0.3 + Math.random() * 0.55,
@@ -141,11 +145,42 @@ export function SnowEffect() {
 
     const flakes: Flake[] = Array.from({ length: flakeCount }, () => createFlake(true));
 
+    let pointerX = -9999;
+    let pointerY = -9999;
+    let pointerVx = 0;
+    let pointerVy = 0;
+    let pointerActive = false;
+
+    const updatePointer = (x: number, y: number) => {
+      if (pointerActive) {
+        pointerVx = Math.max(-24, Math.min(24, x - pointerX));
+        pointerVy = Math.max(-24, Math.min(24, y - pointerY));
+      }
+      pointerX = x;
+      pointerY = y;
+      pointerActive = true;
+    };
+
+    const onMouseMove = (e: MouseEvent) => updatePointer(e.clientX, e.clientY);
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t) updatePointer(t.clientX, t.clientY);
+    };
+    const onPointerLeave = () => {
+      pointerActive = false;
+      pointerVx = 0;
+      pointerVy = 0;
+    };
+
     const onThemeChange = () => {
       lightMode = isLightTheme();
     };
     window.addEventListener(THEME_EVENT, onThemeChange);
     window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("mouseleave", onPointerLeave);
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onPointerLeave);
 
     let rafId = 0;
     let tick = 0;
@@ -156,6 +191,7 @@ export function SnowEffect() {
     };
     document.addEventListener("visibilitychange", onVisibility);
 
+    const HOVER_RADIUS = 135;
     const frame = () => {
       rafId = window.requestAnimationFrame(frame);
       if (paused) return;
@@ -165,29 +201,53 @@ export function SnowEffect() {
 
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(tick + f.phase) * f.amp;
+        let boost = 0;
+
+        if (pointerActive) {
+          const dx = f.x - pointerX;
+          const dy = f.y - pointerY;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < HOVER_RADIUS * HOVER_RADIUS && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const falloff = (HOVER_RADIUS - dist) / HOVER_RADIUS;
+            const force = falloff * falloff;
+            boost = falloff;
+            // Repel away from cursor and carry a light wind wake from cursor motion
+            f.pushX += (dx / dist) * force * 2.2 + pointerVx * force * 0.14;
+            f.pushY += (dy / dist) * force * 2.2 + pointerVy * force * 0.14;
+          }
+        }
+
+        f.pushX *= 0.91;
+        f.pushY *= 0.91;
+
+        f.y += f.vy + f.pushY;
+        f.x += f.vx + Math.sin(tick + f.phase) * f.amp + f.pushX;
 
         if (f.y > height + 12) {
           flakes[i] = createFlake(false);
           continue;
         }
+        if (f.y < -20) f.y = -10;
         if (f.x > width + 10) f.x = -10;
         else if (f.x < -10) f.x = width + 10;
 
+        const alpha = Math.min(0.95, f.alpha + boost * 0.35);
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.arc(f.x, f.y, f.r + boost * 0.6, 0, Math.PI * 2);
         if (lightMode) {
-          ctx.fillStyle = `rgba(99, 132, 241, ${Math.min(0.65, f.alpha * 0.72)})`;
-          ctx.shadowColor = "rgba(56, 189, 248, 0.35)";
+          ctx.fillStyle = `rgba(99, 132, 241, ${Math.min(0.85, alpha * 0.78)})`;
+          ctx.shadowColor = "rgba(56, 189, 248, 0.45)";
         } else {
-          ctx.fillStyle = `rgba(226, 242, 255, ${f.alpha})`;
-          ctx.shadowColor = "rgba(186, 230, 253, 0.55)";
+          ctx.fillStyle = `rgba(226, 242, 255, ${alpha})`;
+          ctx.shadowColor = "rgba(186, 230, 253, 0.65)";
         }
-        ctx.shadowBlur = f.r * 2.2;
+        ctx.shadowBlur = (f.r + boost) * 2.4;
         ctx.fill();
       }
       ctx.shadowBlur = 0;
+      pointerVx *= 0.82;
+      pointerVy *= 0.82;
     };
 
     rafId = window.requestAnimationFrame(frame);
@@ -195,6 +255,10 @@ export function SnowEffect() {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener(THEME_EVENT, onThemeChange);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseleave", onPointerLeave);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [enabled]);
