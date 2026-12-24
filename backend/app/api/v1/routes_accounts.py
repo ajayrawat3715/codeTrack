@@ -88,10 +88,16 @@ async def verify_account(
 
         if os.getenv("VERCEL") and not get_settings().REDIS_URL:
             try:
-                await run_account_sync(account.id, force=True)
+                synced = await run_account_sync(account.id, force=True)
                 await db.refresh(account)
-            except Exception:  # noqa: BLE001
-                pass
+                if synced:
+                    message = f"{message} Initial snapshot synced."
+                elif account.last_error:
+                    message = f"{message} Initial sync failed: {account.last_error}"
+            except Exception as exc:  # noqa: BLE001
+                await db.refresh(account)
+                detail = account.last_error or str(exc)
+                message = f"{message} Initial sync failed: {detail}"
         else:
             dispatch_account_sync(account.id, background_tasks=background_tasks, force=True)
 
@@ -133,19 +139,25 @@ async def refresh_account(
 
     if os.getenv("VERCEL") and not get_settings().REDIS_URL:
         try:
-            await run_account_sync(account.id, force=False)
+            synced = await run_account_sync(account.id, force=True)
             await db.refresh(account)
-            msg = "Sync completed."
-        except Exception:  # noqa: BLE001
+            if synced:
+                msg = "Sync completed."
+            elif account.last_error:
+                msg = f"Sync failed: {account.last_error}"
+            else:
+                msg = "Sync attempted; showing last cached snapshot."
+        except Exception as exc:  # noqa: BLE001
             await db.refresh(account)
-            msg = "Sync attempted; showing last cached snapshot."
+            detail = account.last_error or str(exc)
+            msg = f"Sync failed ({detail}); showing last cached snapshot."
         return RefreshAccountResponse(
             queued=False,
             message=msg,
             account=_to_response(account),
         )
 
-    dispatch_account_sync(account.id, background_tasks=background_tasks, force=False)
+    dispatch_account_sync(account.id, background_tasks=background_tasks, force=True)
     return RefreshAccountResponse(
         queued=True,
         message="Refresh queued in background.",

@@ -147,4 +147,75 @@ async def test_dashboard_graceful_failure_keeps_last_known_data() -> None:
         assert card.last_synced_at is not None
         assert card.rating == 2100
 
+        # Duplicate problem_id / contest / daily_activity within the same batch
+        dup_snap = ProfileSnapshotData(
+            platform="leetcode",
+            username="dupuser",
+            solved_count=499,
+            difficulty_breakdown=DifficultyBreakdown(easy=248, medium=233, hard=18),
+            rating=None,
+            max_rating=None,
+            contest_history=[
+                NormalizedContest(
+                    external_contest_id="lc:weekly-1:100",
+                    contest_name="Weekly 1",
+                    rank=50,
+                    rating_before=1500,
+                    rating_after=1520,
+                    rating_change=20,
+                    date=now - timedelta(days=2),
+                ),
+                NormalizedContest(
+                    external_contest_id="lc:weekly-1:100",
+                    contest_name="Weekly 1",
+                    rank=50,
+                    rating_before=1500,
+                    rating_after=1520,
+                    rating_change=20,
+                    date=now - timedelta(days=2),
+                ),
+            ],
+            submissions=[
+                NormalizedSubmission(
+                    problem_id="lc:min-cost-to-connect-all-points",
+                    problem_title="Min Cost to Connect All Points",
+                    problem_url="https://leetcode.com/problems/min-cost-to-connect-all-points/",
+                    difficulty="unknown",
+                    platform_rating=None,
+                    tags=[],
+                    solved_at=now,
+                ),
+                NormalizedSubmission(
+                    problem_id="lc:min-cost-to-connect-all-points",
+                    problem_title="Min Cost to Connect All Points",
+                    problem_url="https://leetcode.com/problems/min-cost-to-connect-all-points/",
+                    difficulty="unknown",
+                    platform_rating=None,
+                    tags=[],
+                    solved_at=now - timedelta(days=1),
+                ),
+            ],
+            daily_activity=[
+                DailyActivityPoint(activity_date=now.date(), submission_count=2, solved_count=2),
+                DailyActivityPoint(activity_date=now.date(), submission_count=5, solved_count=3),
+            ],
+        )
+        lc_acc = PlatformAccount(
+            user_id=user.id,
+            platform="leetcode",
+            username="dupuser",
+            verified=True,
+        )
+        db.add(lc_acc)
+        await db.commit()
+        await db.refresh(lc_acc)
+
+        await persist_snapshot(db, lc_acc, dup_snap)
+        # Re-syncing against existing SQLite naive/aware rows also succeeds idempotently
+        await persist_snapshot(db, lc_acc, dup_snap)
+
+        dashboard_after = await build_dashboard(db, user.id)
+        assert dashboard_after.total_solved == 42 + 499
+        assert any(s.problem_id == "lc:min-cost-to-connect-all-points" for s in dashboard_after.recent_submissions)
+
     await engine.dispose()

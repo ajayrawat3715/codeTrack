@@ -72,7 +72,7 @@ export default function AccountsPage() {
     try {
       const res = await api.verifyAccount(accountId);
       if (res.verified) {
-        setStatusMsg(`${res.message} Initial snapshot sync has started.`);
+        setStatusMsg(res.message);
       } else {
         setErrorMsg(res.message);
       }
@@ -91,6 +91,7 @@ export default function AccountsPage() {
     try {
       const res = await api.refreshAccount(accountId);
       setStatusMsg(res.message);
+      await loadAll();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Refresh failed");
     } finally {

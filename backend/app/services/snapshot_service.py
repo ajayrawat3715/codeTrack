@@ -29,6 +29,10 @@ from app.services.task_service import apply_auto_tracking_for_user
 logger = logging.getLogger(__name__)
 
 
+def _as_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+
 async def persist_snapshot(
     db: AsyncSession,
     account: PlatformAccount,
@@ -73,6 +77,7 @@ async def persist_snapshot(
                 date=item.date,
             )
             db.add(row)
+            existing_contests[item.external_contest_id] = row
         row.contest_name = item.contest_name
         row.rank = item.rank
         row.rating_before = item.rating_before
@@ -101,6 +106,7 @@ async def persist_snapshot(
                 solved_at=sub.solved_at,
             )
             db.add(row)
+            existing_subs[sub.problem_id] = row
         else:
             row.problem_title = sub.problem_title or row.problem_title
             row.problem_url = sub.problem_url or row.problem_url
@@ -110,7 +116,7 @@ async def persist_snapshot(
                 row.platform_rating = sub.platform_rating
             if not row.tags and sub.tags:
                 row.tags = sub.tags
-            if sub.solved_at < row.solved_at:
+            if _as_utc(sub.solved_at) < _as_utc(row.solved_at):
                 row.solved_at = sub.solved_at
 
     # 4. Upsert daily activity points
@@ -130,6 +136,7 @@ async def persist_snapshot(
                 solved_count=point.solved_count,
             )
             db.add(day_row)
+            existing_days[point.activity_date] = day_row
         else:
             day_row.submission_count = max(day_row.submission_count, point.submission_count)
             day_row.solved_count = max(day_row.solved_count, point.solved_count)
@@ -159,13 +166,19 @@ async def record_sync_failure(
     error_message: str,
 ) -> None:
     """Record a failed sync while preserving previously stored snapshots/data."""
+    account_id = account.id
+    if not db.is_active:
+        await db.rollback()
+    target = (
+        await db.execute(select(PlatformAccount).where(PlatformAccount.id == account_id))
+    ).scalar_one_or_none() or account
     now = datetime.now(tz=UTC)
-    account.last_attempted_at = now
-    account.last_error = error_message[:500]
-    account.consecutive_failures += 1
-    account.sync_status = "stale" if account.last_synced_at is not None else "error"
+    target.last_attempted_at = now
+    target.last_error = error_message[:500]
+    target.consecutive_failures += 1
+    target.sync_status = "stale" if target.last_synced_at is not None else "error"
     await db.commit()
-    await db.refresh(account)
+    await db.refresh(target)
 
 
 async def sync_platform_account(
@@ -202,5 +215,10 @@ async def sync_platform_account(
         raise
     except Exception as exc:  # noqa: BLE001
         logger.exception("Unexpected error syncing %s/%s", account.platform, account.username)
-        await record_sync_failure(db, account, f"Unexpected sync error: {exc}")
+        account_id = account.id
+        await db.rollback()
+        fresh = (
+            await db.execute(select(PlatformAccount).where(PlatformAccount.id == account_id))
+        ).scalar_one_or_none() or account
+        await record_sync_failure(db, fresh, f"Unexpected sync error: {exc}")
         return False

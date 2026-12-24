@@ -69,10 +69,15 @@ export default function DashboardPage() {
     try {
       const res = await api.refreshAccount(accountId);
       setToast(res.message);
-      setTimeout(() => {
-        loadDashboard();
+      if (!res.queued) {
+        await loadDashboard();
         setTaskRefreshSignal((n) => n + 1);
-      }, 2500);
+      } else {
+        setTimeout(() => {
+          loadDashboard();
+          setTaskRefreshSignal((n) => n + 1);
+        }, 2500);
+      }
     } catch (err) {
       setToast(err instanceof Error ? err.message : "Failed to queue refresh");
     } finally {
