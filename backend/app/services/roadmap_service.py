@@ -106,7 +106,7 @@ def _resolve_llm_target() -> tuple[str, str, str]:
         return (
             settings.GEMINI_API_KEY.strip(),
             (settings.LLM_BASE_URL or "https://generativelanguage.googleapis.com/v1beta/openai").rstrip("/"),
-            settings.LLM_MODEL or "gemini-2.0-flash",
+            settings.LLM_MODEL or "gemini-3-flash-preview",
         )
     raise RoadmapConfigError(
         "LLM API key is not configured on the server. Set LLM_API_KEY (or OPENAI_API_KEY / GEMINI_API_KEY)."

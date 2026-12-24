@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from functools import lru_cache
 import os
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from uuid import uuid4
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 def _resolve_raw_database_url() -> str:
@@ -68,7 +71,11 @@ def normalize_async_database_url(raw_url: str) -> tuple[str, dict[str, object]]:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=(".env", str(_BACKEND_ENV_FILE)),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
 
     APP_NAME: str = "CodeTrack API"
     ENVIRONMENT: str = "development"
