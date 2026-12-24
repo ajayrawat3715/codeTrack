@@ -9,7 +9,9 @@ import {
   BellRing,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
+  Copy,
   Flame,
   Map,
   ShieldCheck,
@@ -130,6 +132,13 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<PreviewTab>("unified");
   const [hoveredHeatIdx, setHoveredHeatIdx] = useState<number | null>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
+  const [copiedDemo, setCopiedDemo] = useState(false);
+  const [demoLeadMins, setDemoLeadMins] = useState<30 | 60>(30);
+  const [demoTopics, setDemoTopics] = useState<Record<string, boolean>>({
+    "Sliding Window": true,
+    "Graphs & BFS": true,
+    "Dynamic Programming": false,
+  });
 
   useEffect(() => {
     if (getToken()) {
@@ -716,46 +725,235 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Light Pastel Feature Highlights */}
-        <section id="features" className="mt-8 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
-            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-              <ShieldCheck className="h-5 w-5" />
+        {/* Interactive Light Pastel Feature Bento Grid */}
+        <section id="features" className="mt-12 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 text-left">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-orange-700">
+                <Sparkles className="h-3 w-3" />
+                Built for Consistency
+              </span>
+              <h2 className="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-stone-900">
+                Everything you need to level up faster
+              </h2>
             </div>
-            <h3 className="text-sm font-bold text-stone-900">Zero Passwords Needed</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              Verify handle ownership with a one-time bio code. Only public profile stats are read.
+            <p className="text-sm text-stone-600">
+              Try the interactive mini-widgets inside each card.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
-            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
-              <BarChart3 className="h-5 w-5" />
-            </div>
-            <h3 className="text-sm font-bold text-stone-900">Instant Snapshots</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              Difficulty breakdowns, rating curves, and tagged submissions served fast from cache.
-            </p>
-          </div>
+          <div className="grid gap-5 text-left md:grid-cols-2 lg:grid-cols-4">
+            {/* Card 1: Bio Verification (interactive copy) */}
+            <div className="group flex flex-col justify-between rounded-3xl border border-emerald-100/90 bg-gradient-to-b from-emerald-50/75 via-white/95 to-white p-5 shadow-[0_18px_40px_-24px_rgba(16,185,129,0.3)] backdrop-blur transition duration-200 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-22px_rgba(16,185,129,0.35)]">
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-500 text-white shadow-md shadow-emerald-500/20">
+                    <ShieldCheck className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                    Public API Only
+                  </span>
+                </div>
+                <h3 className="text-base font-extrabold text-stone-900">Zero Passwords Needed</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  Prove ownership with a one-time code in your bio. Your credentials never leave your browser.
+                </p>
 
-          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
-            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
-              <Calendar className="h-5 w-5" />
-            </div>
-            <h3 className="text-sm font-bold text-stone-900">Contest Email Alerts</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              Track upcoming Codeforces, LeetCode &amp; AtCoder rounds with 30m/1h email reminders.
-            </p>
-          </div>
+                <div className="mt-4 rounded-2xl border border-emerald-100 bg-white p-3 shadow-sm">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">
+                    One-time bio token
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-xs font-bold text-emerald-700">codetrack-8f2a9c</code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText("codetrack-8f2a9c");
+                        setCopiedDemo(true);
+                        setTimeout(() => setCopiedDemo(false), 1400);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 transition hover:bg-emerald-100"
+                    >
+                      {copiedDemo ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
 
-          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
-            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-              <BookOpen className="h-5 w-5" />
+              <Link
+                href="/login"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 group-hover:translate-x-0.5 transition"
+              >
+                Link your handles
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <h3 className="text-sm font-bold text-stone-900">AI Roadmaps &amp; Sheets</h3>
-            <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-              Open DSA sheets right inside CodeTrack and build personalized weak-topic roadmaps.
-            </p>
+
+            {/* Card 2: Instant Snapshots (interactive mini bars) */}
+            <div className="group flex flex-col justify-between rounded-3xl border border-sky-100/90 bg-gradient-to-b from-sky-50/75 via-white/95 to-white p-5 shadow-[0_18px_40px_-24px_rgba(14,165,233,0.3)] backdrop-blur transition duration-200 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-22px_rgba(14,165,233,0.35)]">
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-md shadow-sky-500/20">
+                    <BarChart3 className="h-5 w-5 text-white" />
+                  </div>
+                  <div className="flex items-center -space-x-1.5">
+                    {(["leetcode", "codeforces", "atcoder"] as const).map((plat) => (
+                      <span
+                        key={plat}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-white bg-white shadow-sm"
+                      >
+                        <PlatformLogo platform={plat} className="h-3.5 w-3.5" />
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <h3 className="text-base font-extrabold text-stone-900">Instant Snapshots</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  Normalized Easy / Medium / Hard stats, rating curves, and tagged submissions cached daily.
+                </p>
+
+                <div className="mt-4 rounded-2xl border border-sky-100 bg-white p-3 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-stone-700">Live Difficulty Split</span>
+                    <span className="text-sky-700">499 solved</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] font-bold">
+                    <div className="rounded-lg bg-emerald-50 py-1.5 text-emerald-700">
+                      Easy 248
+                    </div>
+                    <div className="rounded-lg bg-amber-50 py-1.5 text-amber-700">
+                      Med 233
+                    </div>
+                    <div className="rounded-lg bg-rose-50 py-1.5 text-rose-700">
+                      Hard 18
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <a
+                href="#live-preview"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-sky-700 group-hover:translate-x-0.5 transition"
+              >
+                Explore dashboard preview
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            {/* Card 3: Contest Email Alerts (interactive 30m/60m switcher) */}
+            <div className="group flex flex-col justify-between rounded-3xl border border-orange-100/90 bg-gradient-to-b from-orange-50/75 via-white/95 to-white p-5 shadow-[0_18px_40px_-24px_rgba(249,115,22,0.3)] backdrop-blur transition duration-200 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-22px_rgba(249,115,22,0.35)]">
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25">
+                    <Calendar className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold text-orange-700">
+                    <BellRing className="h-3 w-3" />
+                    Auto Alert
+                  </span>
+                </div>
+                <h3 className="text-base font-extrabold text-stone-900">Contest Email Alerts</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  Never miss a Codeforces, LeetCode, or AtCoder round with timed inbox reminders.
+                </p>
+
+                <div className="mt-4 rounded-2xl border border-orange-100 bg-white p-3 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-stone-700">Notify before start:</span>
+                    <div className="flex gap-1">
+                      {([30, 60] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          onClick={() => setDemoLeadMins(m)}
+                          className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition ${
+                            demoLeadMins === m
+                              ? "bg-orange-600 text-white"
+                              : "bg-stone-100 text-stone-600 hover:bg-orange-100"
+                          }`}
+                        >
+                          {m === 30 ? "30m" : "1h"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-[11px] font-medium text-stone-600 flex items-center gap-1.5">
+                    <PlatformLogo platform="codeforces" className="h-3.5 w-3.5 shrink-0" />
+                    <span>Email queued {demoLeadMins} min before</span>
+                  </div>
+                </div>
+              </div>
+
+              <Link
+                href="/contests"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-orange-700 group-hover:translate-x-0.5 transition"
+              >
+                Set contest reminders
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            {/* Card 4: AI Roadmaps & Sheets (interactive topic checklist) */}
+            <div className="group flex flex-col justify-between rounded-3xl border border-violet-100/90 bg-gradient-to-b from-violet-50/75 via-white/95 to-white p-5 shadow-[0_18px_40px_-24px_rgba(139,92,246,0.3)] backdrop-blur transition duration-200 hover:-translate-y-1.5 hover:shadow-[0_24px_48px_-22px_rgba(139,92,246,0.35)]">
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-md shadow-violet-500/20">
+                    <BookOpen className="h-5 w-5 text-white" />
+                  </div>
+                  <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-bold text-violet-700">
+                    Gemini AI
+                  </span>
+                </div>
+                <h3 className="text-base font-extrabold text-stone-900">AI Roadmaps &amp; Sheets</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
+                  Open DSA sheets directly inside CodeTrack and track week-by-week weak-topic plans.
+                </p>
+
+                <div className="mt-4 rounded-2xl border border-violet-100 bg-white p-3 shadow-sm space-y-1.5">
+                  {Object.entries(demoTopics).map(([topic, done]) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      onClick={() =>
+                        setDemoTopics((prev) => ({ ...prev, [topic]: !prev[topic] }))
+                      }
+                      className="flex w-full items-center gap-2 rounded-lg px-1.5 py-1 text-left text-[11px] font-semibold transition hover:bg-violet-50"
+                    >
+                      <span
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] ${
+                          done
+                            ? "border-violet-600 bg-violet-600 text-white"
+                            : "border-stone-300 bg-white"
+                        }`}
+                      >
+                        {done && <Check className="h-3 w-3" />}
+                      </span>
+                      <span className={done ? "line-through text-stone-400" : "text-stone-700"}>
+                        {topic}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <Link
+                href="/roadmap"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-violet-700 group-hover:translate-x-0.5 transition"
+              >
+                Build your roadmap
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </div>
         </section>
       </div>
