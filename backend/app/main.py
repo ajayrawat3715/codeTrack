@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import (
     routes_accounts,
     routes_auth,
+    routes_chat,
     routes_contests,
     routes_dashboard,
     routes_goals,
@@ -71,6 +72,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_health.router, prefix=prefix)
     app.include_router(routes_auth.router, prefix=prefix)
     app.include_router(routes_accounts.router, prefix=prefix)
+    app.include_router(routes_chat.router, prefix=prefix)
     app.include_router(routes_dashboard.router, prefix=prefix)
     app.include_router(routes_contests.router, prefix=prefix)
     app.include_router(routes_goals.router, prefix=prefix)

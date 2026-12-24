@@ -229,6 +229,18 @@ export const api = {
       }
     );
   },
+  sendChatMessage(
+    messages: import("@/types/api").ChatMessage[],
+    currentPage?: string
+  ) {
+    return request<import("@/types/api").ChatReplyResponse>("/chat", {
+      method: "POST",
+      body: JSON.stringify({
+        messages,
+        current_page: currentPage || undefined,
+      }),
+    });
+  },
   getGoals() {
     return request<GoalItem[]>("/goals");
   },

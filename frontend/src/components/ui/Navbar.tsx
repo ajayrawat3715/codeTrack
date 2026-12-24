@@ -15,6 +15,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { clearToken } from "@/lib/api";
+import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
@@ -81,6 +82,7 @@ export function Navbar({ displayName }: { displayName?: string }) {
               {displayName}
             </span>
           )}
+          <AiChatbotButton />
           <SnowToggle />
           <ThemeToggle />
           <button

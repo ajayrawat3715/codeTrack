@@ -15,6 +15,15 @@ from app.models.tables import User
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
+async def _resolve_user_from_token(token: str, db: AsyncSession) -> User | None:
+    try:
+        payload = decode_access_token(token)
+        user_id = str(payload["sub"])
+    except (jwt.PyJWTError, KeyError):
+        return None
+    return (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+
+
 async def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
@@ -41,3 +50,12 @@ async def get_current_user(
             detail="Session expired or user not found — please sign in again",
         )
     return user
+
+
+async def get_optional_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> User | None:
+    if credentials is None or not credentials.credentials:
+        return None
+    return await _resolve_user_from_token(credentials.credentials, db)

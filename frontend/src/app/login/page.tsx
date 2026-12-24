@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Code2, Sparkles } from "lucide-react";
 import { api, setToken } from "@/lib/api";
+import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
@@ -41,6 +42,7 @@ export default function LoginPage() {
         className="pointer-events-none absolute -top-24 left-1/2 h-[420px] w-[520px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-orange-200/60 via-amber-100/50 to-sky-200/45 blur-3xl"
       />
       <div className="fixed top-4 right-4 z-30 flex items-center gap-2">
+        <AiChatbotButton variant="light" />
         <SnowToggle />
         <ThemeToggle />
       </div>

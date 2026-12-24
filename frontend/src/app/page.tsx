@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getToken } from "@/lib/api";
+import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
 import { PlatformLogo } from "@/components/ui/PlatformLogo";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -194,6 +195,7 @@ export default function HomePage() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
+          <AiChatbotButton variant="light" />
           <SnowToggle />
           <ThemeToggle />
           <Link

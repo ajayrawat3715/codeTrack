@@ -165,6 +165,16 @@ export interface ContestReminderTestResponse {
   message: string;
 }
 
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface ChatReplyResponse {
+  reply: string;
+  used_personal_stats: boolean;
+}
+
 export interface GoalItem {
   id: string;
   title: string;
