@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  BellRing,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -17,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { getToken } from "@/lib/api";
+import { PlatformLogo } from "@/components/ui/PlatformLogo";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
@@ -108,6 +110,13 @@ const PREVIEW_DATA: Record<
   },
 };
 
+const PLATFORM_BAR = [
+  { key: "leetcode" as const, name: "LeetCode", stat: "499 solved", tab: "leetcode" as PreviewTab },
+  { key: "codeforces" as const, name: "Codeforces", stat: "1,548 rated", tab: "codeforces" as PreviewTab },
+  { key: "atcoder" as const, name: "AtCoder", stat: "ABC & ARC", tab: "atcoder" as PreviewTab },
+  { key: "codechef" as const, name: "CodeChef", stat: "Long & Starters", tab: "unified" as PreviewTab },
+];
+
 const MINI_HEATMAP = [
   0, 1, 3, 2, 0, 4, 2, 1, 3, 4,
   1, 2, 4, 3, 1, 2, 0, 3, 4, 2,
@@ -137,24 +146,32 @@ export default function HomePage() {
     setTilt({ x: nx * 14, y: -ny * 14 });
   };
 
+  const selectPlatformAndScroll = (tab: PreviewTab) => {
+    setActiveTab(tab);
+    const el = document.getElementById("live-preview");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  };
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#FFF9F3] via-[#FFF0E4] to-[#F3F8FF] text-stone-900">
-      {/* Soft pastel ambient glows inspired by warm studio 3D lighting */}
+      {/* Studio ambient lighting glows */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-28 left-1/2 h-[540px] w-[760px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-orange-200/60 via-amber-100/50 to-sky-200/45 blur-3xl"
+        className="pointer-events-none absolute -top-24 left-1/2 h-[540px] w-[820px] -translate-x-1/2 rounded-full bg-gradient-to-tr from-orange-200/65 via-amber-100/55 to-sky-200/50 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-[-10%] h-[420px] w-[420px] rounded-full bg-rose-200/35 blur-3xl"
+        className="pointer-events-none absolute top-40 left-[-8%] h-[360px] w-[360px] rounded-full bg-rose-200/40 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-1/3 right-[-8%] h-[380px] w-[380px] rounded-full bg-sky-200/40 blur-3xl"
+        className="pointer-events-none absolute top-28 right-[-8%] h-[380px] w-[380px] rounded-full bg-sky-200/45 blur-3xl"
       />
 
-      {/* Top clean bar */}
-      <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
+      {/* Top Navigation */}
+      <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Link href="/" className="group flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 transition-transform group-hover:rotate-6 group-hover:scale-105">
             <Zap className="h-4 w-4 text-white" />
@@ -164,18 +181,30 @@ export default function HomePage() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-stone-600">
+          <a href="#live-preview" className="hover:text-orange-600 transition">
+            Live Preview
+          </a>
+          <a href="#features" className="hover:text-orange-600 transition">
+            Features
+          </a>
+          <Link href="/roadmap" className="hover:text-orange-600 transition">
+            AI Roadmap
+          </Link>
+        </nav>
+
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <SnowToggle />
           <ThemeToggle />
           <Link
             href="/login"
-            className="hidden sm:inline-flex rounded-xl border border-stone-200/90 bg-white/80 px-4 py-2 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur-md transition hover:border-orange-300 hover:text-orange-600"
+            className="hidden sm:inline-flex rounded-xl border border-stone-200/90 bg-white/85 px-4 py-2 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur-md transition hover:border-orange-300 hover:text-orange-600"
           >
             Sign in
           </Link>
           <Link
             href="/login"
-            className="btn-peach inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            className="btn-peach inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
           >
             Get Started
             <ArrowRight className="h-3.5 w-3.5" />
@@ -183,147 +212,323 @@ export default function HomePage() {
         </div>
       </header>
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6 sm:pt-8">
-        {/* Hero Centerpiece with Frosted 3D Glass Sculpture + Bold Wordmark */}
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-20 pt-2 sm:px-6 sm:pt-4">
+        {/* Rich 3-Column Bento Hero (No empty sides!) */}
         <section
           onMouseMove={handleHeroMouseMove}
           onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-          className="relative mx-auto flex max-w-4xl flex-col items-center text-center py-6 sm:py-10 animate-fade-up"
+          className="grid items-center gap-6 lg:grid-cols-12 py-4 sm:py-6 animate-fade-up"
         >
-          {/* Floating pastel tags */}
-          <div className="mb-6 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-            <span className="animate-float-slow inline-flex items-center gap-1.5 rounded-full border border-orange-200/90 bg-white/85 px-3.5 py-1 text-orange-700 shadow-sm backdrop-blur">
-              <Flame className="h-3.5 w-3.5 text-orange-500" />
-              Streak Sync
-            </span>
-            <span
-              className="animate-float-slow inline-flex items-center gap-1.5 rounded-full border border-sky-200/90 bg-white/85 px-3.5 py-1 text-sky-700 shadow-sm backdrop-blur"
-              style={{ animationDelay: "0.8s" }}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5 text-sky-500" />
-              4 Platforms Unified
-            </span>
-            <span
-              className="animate-float-slow inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-white/85 px-3.5 py-1 text-emerald-700 shadow-sm backdrop-blur"
-              style={{ animationDelay: "1.6s" }}
-            >
-              <Map className="h-3.5 w-3.5 text-emerald-500" />
-              AI Study Roadmaps
-            </span>
-          </div>
+          {/* LEFT FLOATING STACK (desktop) */}
+          <div className="hidden lg:flex lg:col-span-3 flex-col gap-4">
+            {/* Platforms Card with Real Logos */}
+            <div className="animate-float-slow rounded-2xl border border-white bg-white/80 p-4 shadow-[0_18px_40px_-20px_rgba(120,75,40,0.28)] backdrop-blur-xl">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                  Synced Profiles
+                </span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  Live API
+                </span>
+              </div>
+              <div className="space-y-2">
+                {PLATFORM_BAR.map((p) => (
+                  <button
+                    key={p.key}
+                    type="button"
+                    onClick={() => selectPlatformAndScroll(p.tab)}
+                    className="flex w-full items-center justify-between rounded-xl border border-stone-100 bg-white/90 px-3 py-2 text-left text-xs shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200"
+                  >
+                    <span className="flex items-center gap-2 font-bold text-stone-800">
+                      <PlatformLogo platform={p.key} className="h-4 w-4" />
+                      {p.name}
+                    </span>
+                    <span className="text-[11px] font-semibold text-stone-500">{p.stat}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          {/* 3D Frosted Geometric Block + Overlaid Wordmark (hover tilts smoothly!) */}
-          <div className="relative flex flex-col items-center justify-center py-6 sm:py-8 w-full select-none">
+            {/* Rating Sparkline Mini Card */}
             <div
-              className="pointer-events-none relative flex items-center justify-center transition-transform duration-300 ease-out"
-              style={{
-                transform: `perspective(900px) rotateX(${tilt.y}deg) rotateY(${tilt.x}deg)`,
-              }}
+              className="animate-float-slow rounded-2xl border border-white bg-gradient-to-br from-sky-50/90 to-white/90 p-4 shadow-[0_18px_40px_-20px_rgba(14,116,144,0.22)] backdrop-blur-xl"
+              style={{ animationDelay: "1s" }}
             >
-              {/* Soft ground shadow */}
-              <div
-                aria-hidden="true"
-                className="absolute -bottom-5 h-10 w-56 rounded-full bg-orange-400/25 blur-2xl"
-              />
-              {/* Frosted 3D L-Prism Sculpture SVG */}
-              <svg
-                viewBox="0 0 360 320"
-                className="h-52 w-60 sm:h-64 sm:w-72 drop-shadow-[0_28px_38px_rgba(234,88,12,0.18)]"
-                aria-hidden="true"
-              >
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-stone-700 flex items-center gap-1.5">
+                  <TrendingUp className="h-3.5 w-3.5 text-sky-600" />
+                  Rating Trend
+                </span>
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                  +142 XP
+                </span>
+              </div>
+              <svg viewBox="0 0 180 46" className="mt-2.5 h-10 w-full" aria-hidden="true">
                 <defs>
-                  <linearGradient id="glassFaceLight" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#FFF7EE" stopOpacity="0.96" />
-                    <stop offset="55%" stopColor="#FFD8B8" stopOpacity="0.82" />
-                    <stop offset="100%" stopColor="#FDBA8C" stopOpacity="0.88" />
-                  </linearGradient>
-                  <linearGradient id="glassSideLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#FED7AA" stopOpacity="0.85" />
-                    <stop offset="100%" stopColor="#FB923C" stopOpacity="0.52" />
-                  </linearGradient>
-                  <linearGradient id="glassSideInner" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.9" />
-                    <stop offset="100%" stopColor="#FDBA74" stopOpacity="0.65" />
+                  <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#0284C7" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#0284C7" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                {/* Left extruded depth */}
                 <path
-                  d="M78 72 L114 38 L114 148 L78 178 Z"
-                  fill="url(#glassSideLeft)"
-                  stroke="rgba(255,255,255,0.75)"
-                  strokeWidth="1.5"
+                  d="M4 38 C 28 36, 40 24, 62 27 C 86 30, 102 15, 126 18 C 146 21, 162 8, 176 6 L 176 44 L 4 44 Z"
+                  fill="url(#sparkFill)"
                 />
-                {/* Bottom horizontal overhang */}
                 <path
-                  d="M78 178 L184 198 L216 164 L114 148 Z"
-                  fill="url(#glassSideInner)"
-                  stroke="rgba(255,255,255,0.8)"
-                  strokeWidth="1.5"
-                />
-                {/* Inner vertical step face */}
-                <path
-                  d="M174 176 L210 144 L210 250 L174 284 Z"
-                  fill="url(#glassSideLeft)"
-                  stroke="rgba(255,255,255,0.75)"
-                  strokeWidth="1.5"
-                />
-                {/* Front frosted 3D corner block */}
-                <path
-                  d="M114 38 Q114 30 124 32 L276 60 Q286 62 286 72 L286 244 Q286 254 276 256 L216 286 Q210 288 210 278 L210 166 L120 150 Q114 148 114 140 Z"
-                  fill="url(#glassFaceLight)"
-                  stroke="rgba(255,255,255,0.9)"
-                  strokeWidth="2"
-                />
-                {/* Specular highlight edge */}
-                <path
-                  d="M124 36 L274 64 L274 240"
+                  d="M4 38 C 28 36, 40 24, 62 27 C 86 30, 102 15, 126 18 C 146 21, 162 8, 176 6"
                   fill="none"
-                  stroke="rgba(255,255,255,0.85)"
+                  stroke="#0284C7"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
+                <circle cx="176" cy="6" r="3.5" fill="#EA580C" stroke="#fff" strokeWidth="1.5" />
               </svg>
             </div>
-
-            {/* Crisp Overlaid Wordmark */}
-            <h1 className="relative -mt-32 sm:-mt-40 text-5xl sm:text-7xl font-black tracking-tight text-stone-900">
-              <span className="text-[#E6480F] drop-shadow-[0_4px_20px_rgba(255,255,255,0.85)]">
-                code
-              </span>
-              <span className="text-stone-900 drop-shadow-[0_4px_20px_rgba(255,255,255,0.85)]">
-                track
-              </span>
-            </h1>
-
-            <p className="relative mt-16 sm:mt-20 max-w-2xl text-base sm:text-xl font-medium text-stone-600 leading-relaxed">
-              One warm, fast hub for{" "}
-              <span className="font-bold text-amber-700">LeetCode</span>,{" "}
-              <span className="font-bold text-sky-700">Codeforces</span>,{" "}
-              <span className="font-bold text-emerald-700">AtCoder</span>, and{" "}
-              <span className="font-bold text-violet-700">CodeChef</span> — live rating curves, daily streaks, topic mastery, and AI study roadmaps.
-            </p>
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              href="/login"
-              className="btn-peach group inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold"
+          {/* CENTER 3D FROSTED SCULPTURE + WORDMARK + CTAs */}
+          <div className="lg:col-span-6 flex flex-col items-center text-center">
+            {/* Top feature pills */}
+            <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-200/90 bg-white/85 px-3 py-1 text-orange-700 shadow-sm backdrop-blur">
+                <Flame className="h-3.5 w-3.5 text-orange-500" />
+                Streak Sync
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200/90 bg-white/85 px-3 py-1 text-sky-700 shadow-sm backdrop-blur">
+                <CheckCircle2 className="h-3.5 w-3.5 text-sky-500" />
+                4 Platforms Unified
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/90 bg-white/85 px-3 py-1 text-emerald-700 shadow-sm backdrop-blur">
+                <Map className="h-3.5 w-3.5 text-emerald-500" />
+                AI Roadmaps
+              </span>
+            </div>
+
+            {/* 3D Frosted Glass Sculpture with Orbiting Platform Logos */}
+            <div className="relative flex flex-col items-center justify-center py-4 w-full select-none">
+              {/* Orbiting Logo Badges around the 3D Block */}
+              <button
+                type="button"
+                onClick={() => selectPlatformAndScroll("leetcode")}
+                title="Preview LeetCode stats"
+                className="animate-float-slow absolute left-4 sm:left-14 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-2xl border border-white bg-white/90 shadow-lg shadow-amber-500/15 backdrop-blur transition hover:scale-110"
+              >
+                <PlatformLogo platform="leetcode" className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPlatformAndScroll("codeforces")}
+                title="Preview Codeforces stats"
+                className="animate-float-slow absolute right-4 sm:right-14 top-6 z-20 flex h-11 w-11 items-center justify-center rounded-2xl border border-white bg-white/90 shadow-lg shadow-sky-500/15 backdrop-blur transition hover:scale-110"
+                style={{ animationDelay: "0.7s" }}
+              >
+                <PlatformLogo platform="codeforces" className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPlatformAndScroll("atcoder")}
+                title="Preview AtCoder stats"
+                className="animate-float-slow absolute left-6 sm:left-16 bottom-12 z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white bg-white/90 shadow-lg shadow-emerald-500/15 backdrop-blur transition hover:scale-110"
+                style={{ animationDelay: "1.4s" }}
+              >
+                <PlatformLogo platform="atcoder" className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={() => selectPlatformAndScroll("unified")}
+                title="Preview CodeChef stats"
+                className="animate-float-slow absolute right-6 sm:right-16 bottom-12 z-20 flex h-10 w-10 items-center justify-center rounded-2xl border border-white bg-white/90 shadow-lg shadow-violet-500/15 backdrop-blur transition hover:scale-110"
+                style={{ animationDelay: "2s" }}
+              >
+                <PlatformLogo platform="codechef" className="h-6 w-6" />
+              </button>
+
+              {/* Soft Chunky 3D Translucent Glass Sculpture */}
+              <div
+                className="pointer-events-none relative flex items-center justify-center transition-transform duration-300 ease-out"
+                style={{
+                  transform: `perspective(950px) rotateX(${tilt.y}deg) rotateY(${tilt.x}deg)`,
+                }}
+              >
+                <div
+                  aria-hidden="true"
+                  className="absolute -bottom-4 h-12 w-60 rounded-full bg-orange-400/30 blur-2xl"
+                />
+                <svg
+                  viewBox="0 0 380 300"
+                  className="h-52 w-64 sm:h-64 sm:w-80 drop-shadow-[0_32px_44px_rgba(234,88,12,0.22)]"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <linearGradient id="peachFront" x1="15%" y1="0%" x2="85%" y2="100%">
+                      <stop offset="0%" stopColor="#FFFDF9" stopOpacity="0.96" />
+                      <stop offset="48%" stopColor="#FFE1C6" stopOpacity="0.88" />
+                      <stop offset="100%" stopColor="#FDBA8C" stopOpacity="0.92" />
+                    </linearGradient>
+                    <linearGradient id="peachLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FED7AA" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#FB923C" stopOpacity="0.58" />
+                    </linearGradient>
+                    <linearGradient id="peachTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
+                      <stop offset="100%" stopColor="#FFEDD5" stopOpacity="0.85" />
+                    </linearGradient>
+                    <filter id="softInnerBlur" x="-10%" y="-10%" width="120%" height="120%">
+                      <feGaussianBlur stdDeviation="4" />
+                    </filter>
+                  </defs>
+                  {/* Back soft aura blob */}
+                  <ellipse cx="195" cy="150" rx="115" ry="96" fill="#FDBA74" fillOpacity="0.22" filter="url(#softInnerBlur)" />
+                  {/* Left bevel depth */}
+                  <path
+                    d="M72 78 Q72 64 84 54 L116 30 L116 146 L72 174 Z"
+                    fill="url(#peachLeft)"
+                  />
+                  {/* Bottom overhang step */}
+                  <path
+                    d="M72 174 L178 192 L212 162 L116 146 Z"
+                    fill="url(#peachTop)"
+                  />
+                  {/* Lower inner left face */}
+                  <path
+                    d="M174 176 L212 148 L212 252 L174 276 Z"
+                    fill="url(#peachLeft)"
+                  />
+                  {/* Chunky rounded 3D frosted front block */}
+                  <path
+                    d="M116 32 Q116 20 130 22 L292 50 Q308 54 308 70 L308 238 Q308 254 294 260 L226 282 Q212 286 212 272 L212 162 L124 146 Q116 144 116 134 Z"
+                    fill="url(#peachFront)"
+                    stroke="rgba(255,255,255,0.92)"
+                    strokeWidth="2.5"
+                  />
+                  {/* Soft specular inner glow */}
+                  <path
+                    d="M132 34 L288 60 Q296 62 296 72 L296 232"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.85)"
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              {/* Bold Brand Lockup Overlaid cleanly */}
+              <h1 className="relative -mt-32 sm:-mt-40 text-5xl sm:text-7xl font-black tracking-tight">
+                <span className="text-[#E6480F] drop-shadow-[0_6px_22px_rgba(255,255,255,0.95)]">
+                  code
+                </span>
+                <span className="text-stone-900 drop-shadow-[0_6px_22px_rgba(255,255,255,0.95)]">
+                  track
+                </span>
+              </h1>
+
+              <p className="relative mt-16 sm:mt-20 text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900">
+                Track Every Grind. Flex Every Streak.
+              </p>
+              <p className="mt-2.5 max-w-xl text-sm sm:text-base text-stone-600 leading-relaxed">
+                Your unified dashboard for{" "}
+                <strong className="text-amber-700">LeetCode</strong>,{" "}
+                <strong className="text-sky-700">Codeforces</strong>,{" "}
+                <strong className="text-emerald-700">AtCoder</strong>, and{" "}
+                <strong className="text-violet-700">CodeChef</strong> — instant snapshots, contest email alerts, DSA sheets, and AI roadmaps.
+              </p>
+            </div>
+
+            {/* CTAs */}
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href="/login"
+                className="btn-peach group inline-flex items-center gap-2 rounded-2xl px-7 py-3.5 text-sm font-bold"
+              >
+                <Sparkles className="h-4 w-4" />
+                Get Started Free
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center gap-2 rounded-2xl border border-stone-200/90 bg-white/90 px-6 py-3.5 text-sm font-bold text-stone-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-white"
+              >
+                Open Dashboard
+              </Link>
+            </div>
+          </div>
+
+          {/* RIGHT FLOATING STACK (desktop) */}
+          <div className="hidden lg:flex lg:col-span-3 flex-col gap-4">
+            {/* Contest Email Reminder Preview Card */}
+            <div
+              className="animate-float-slow rounded-2xl border border-white bg-gradient-to-br from-orange-50/90 to-white/90 p-4 shadow-[0_18px_40px_-20px_rgba(234,88,12,0.25)] backdrop-blur-xl"
+              style={{ animationDelay: "0.5s" }}
             >
-              <Sparkles className="h-4 w-4" />
-              Get Started Free
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-            <Link
-              href="/dashboard"
-              className="inline-flex items-center gap-2 rounded-2xl border border-stone-200/90 bg-white/85 px-6 py-3.5 text-sm font-bold text-stone-800 shadow-sm backdrop-blur-md transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-white"
+              <div className="flex items-center justify-between mb-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-orange-700">
+                  <BellRing className="h-3.5 w-3.5 text-orange-500" />
+                  Contest Alert
+                </span>
+                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                  30m before
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5 rounded-xl border border-orange-100 bg-white p-2.5 shadow-sm">
+                <PlatformLogo platform="leetcode" className="h-5 w-5 shrink-0" />
+                <div className="min-w-0 text-left">
+                  <div className="text-xs font-bold text-stone-900 truncate">Weekly Contest</div>
+                  <div className="text-[10px] text-stone-500">Email queued to inbox</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Streak & AI Roadmap Mini Card */}
+            <div
+              className="animate-float-slow rounded-2xl border border-white bg-gradient-to-br from-emerald-50/90 to-white/90 p-4 shadow-[0_18px_40px_-20px_rgba(16,185,129,0.22)] backdrop-blur-xl"
+              style={{ animationDelay: "1.4s" }}
             >
-              Open Dashboard
-            </Link>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                  <Flame className="h-4 w-4 text-orange-500 animate-flame" />
+                  19 Day Streak
+                </span>
+                <span className="text-[11px] font-bold text-emerald-700">Lv.3 Locked In</span>
+              </div>
+              <div className="rounded-xl border border-emerald-100 bg-white p-2.5 space-y-1.5 shadow-sm">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-stone-700">AI Roadmap: DP &amp; Trees</span>
+                  <span className="font-bold text-emerald-700">75%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-stone-100">
+                  <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500" />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
+        {/* Visible Platform Logo Bar across all screen sizes */}
+        <section className="mt-2 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 animate-fade-up">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mr-1">
+            Integrated with
+          </span>
+          {PLATFORM_BAR.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              onClick={() => selectPlatformAndScroll(p.tab)}
+              className="inline-flex items-center gap-2 rounded-full border border-white bg-white/85 px-4 py-2 text-xs font-bold text-stone-800 shadow-sm backdrop-blur transition hover:-translate-y-0.5 hover:border-orange-200 hover:shadow-md"
+            >
+              <PlatformLogo platform={p.key} className="h-4 w-4" />
+              <span>{p.name}</span>
+              <span className="hidden sm:inline text-[11px] font-medium text-stone-400">
+                · {p.stat}
+              </span>
+            </button>
+          ))}
+        </section>
+
         {/* Interactive Light Pastel Dashboard Preview */}
-        <section className="mt-10 rounded-3xl border border-white/90 bg-white/75 p-5 sm:p-7 shadow-[0_24px_60px_-24px_rgba(120,75,40,0.22)] backdrop-blur-xl animate-fade-up">
+        <section
+          id="live-preview"
+          className="mt-8 rounded-3xl border border-white/90 bg-white/80 p-5 sm:p-7 shadow-[0_24px_60px_-24px_rgba(120,75,40,0.22)] backdrop-blur-xl animate-fade-up"
+        >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-stone-200/70 pb-4 mb-5">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-orange-700">
@@ -343,12 +548,13 @@ export default function HomePage() {
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition active:scale-95 ${
                       active
                         ? "btn-peach"
                         : "border border-stone-200 bg-stone-50/90 text-stone-600 hover:bg-orange-50 hover:text-orange-700"
                     }`}
                   >
+                    {tab !== "unified" && <PlatformLogo platform={tab} className="h-3.5 w-3.5" />}
                     {PREVIEW_DATA[tab].label}
                   </button>
                 );
@@ -509,8 +715,8 @@ export default function HomePage() {
         </section>
 
         {/* Light Pastel Feature Highlights */}
-        <section className="mt-8 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white bg-white/80 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
+        <section id="features" className="mt-8 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
             <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
               <ShieldCheck className="h-5 w-5" />
             </div>
@@ -520,7 +726,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white bg-white/80 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
+          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
             <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
               <BarChart3 className="h-5 w-5" />
             </div>
@@ -530,7 +736,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white bg-white/80 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
+          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
             <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-orange-700">
               <Calendar className="h-5 w-5" />
             </div>
@@ -540,7 +746,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white bg-white/80 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
+          <div className="rounded-2xl border border-white bg-white/85 p-5 shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md">
             <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
               <BookOpen className="h-5 w-5" />
             </div>
