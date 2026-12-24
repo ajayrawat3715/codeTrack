@@ -11,6 +11,7 @@ import { TopicAnalyticsCard } from "@/components/charts/TopicAnalyticsCard";
 import { GoalsCard } from "@/components/dashboard/GoalsCard";
 import { PlatformStatusCards } from "@/components/dashboard/PlatformStatusCards";
 import { RankBanner } from "@/components/dashboard/RankBanner";
+import { RecentSubmissionsCard } from "@/components/dashboard/RecentSubmissionsCard";
 import { TaskList } from "@/components/tasks/TaskList";
 import { AnimatedCounter } from "@/components/ui/AnimatedCounter";
 import { Navbar } from "@/components/ui/Navbar";
@@ -230,75 +231,7 @@ export default function DashboardPage() {
             </section>
 
             {/* Recent solved problems */}
-            <section className="glass-card rounded-2xl p-5 animate-fade-up">
-              <h2 className="text-base font-semibold text-white mb-4">
-                Recent Solved Problems
-              </h2>
-              {data.recent_submissions.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  No solved problems recorded yet. Verify a platform account to trigger your first snapshot.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-slate-800 text-xs text-slate-400">
-                      <tr>
-                        <th className="pb-2.5 font-medium">Platform</th>
-                        <th className="pb-2.5 font-medium">Problem</th>
-                        <th className="pb-2.5 font-medium">Difficulty</th>
-                        <th className="pb-2.5 font-medium">Tags</th>
-                        <th className="pb-2.5 font-medium">Solved</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/70">
-                      {data.recent_submissions.map((sub) => (
-                        <tr key={`${sub.platform}-${sub.problem_id}`}>
-                          <td className="py-2.5 capitalize text-slate-300">{sub.platform}</td>
-                          <td className="py-2.5">
-                            {sub.problem_url ? (
-                              <a
-                                href={sub.problem_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-indigo-400 hover:underline"
-                              >
-                                {sub.problem_title || sub.problem_id}
-                              </a>
-                            ) : (
-                              <span className="text-slate-200">
-                                {sub.problem_title || sub.problem_id}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2.5">
-                            <span
-                              className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                                sub.difficulty === "easy"
-                                  ? "bg-emerald-500/15 text-emerald-300"
-                                  : sub.difficulty === "medium"
-                                  ? "bg-amber-500/15 text-amber-300"
-                                  : sub.difficulty === "hard"
-                                  ? "bg-rose-500/15 text-rose-300"
-                                  : "bg-slate-700/60 text-slate-300"
-                              }`}
-                            >
-                              {sub.difficulty}
-                              {sub.platform_rating ? ` (${sub.platform_rating})` : ""}
-                            </span>
-                          </td>
-                          <td className="py-2.5 text-xs text-slate-400">
-                            {sub.tags.slice(0, 3).join(", ") || "—"}
-                          </td>
-                          <td className="py-2.5 text-xs text-slate-400">
-                            {new Date(sub.solved_at).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+            <RecentSubmissionsCard submissions={data.recent_submissions} />
           </>
         )}
       </main>

@@ -85,6 +85,54 @@ async def test_leetcode_fetch_profile_and_verify() -> None:
 
 
 @pytest.mark.asyncio
+async def test_leetcode_enriches_submission_difficulty_and_tags() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8"))
+        if "getUserProfileAndContests" in body.get("query", ""):
+            return httpx.Response(
+                200,
+                json={
+                    "data": {
+                        "matchedUser": {
+                            "username": "alice_lc",
+                            "profile": {"realName": "Alice", "aboutMe": ""},
+                            "submitStatsGlobal": {"acSubmissionNum": [{"difficulty": "All", "count": 1}]},
+                            "userCalendar": {"submissionCalendar": "{}"},
+                        },
+                        "userContestRanking": None,
+                        "userContestRankingHistory": [],
+                        "recentAcSubmissionList": [
+                            {
+                                "id": "1",
+                                "title": "Set Matrix Zeroes",
+                                "titleSlug": "set-matrix-zeroes",
+                                "timestamp": "1711756800",
+                            }
+                        ],
+                    }
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "data": {
+                    "q0": {
+                        "difficulty": "Medium",
+                        "topicTags": [{"name": "Array"}, {"name": "Matrix"}],
+                    }
+                }
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        profile = await LeetCodeAdapter(client=client).fetch_profile("alice_lc")
+
+    assert len(profile.submissions) == 1
+    assert profile.submissions[0].difficulty == "medium"
+    assert profile.submissions[0].tags == ["Array", "Matrix"]
+
+
+@pytest.mark.asyncio
 async def test_leetcode_user_not_found() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"data": {"matchedUser": None}})

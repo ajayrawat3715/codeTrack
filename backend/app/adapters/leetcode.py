@@ -11,6 +11,7 @@ import asyncio
 from datetime import UTC, datetime
 import json
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -174,6 +175,53 @@ class LeetCodeAdapter(PlatformAdapter):
         searchable = f"{profile.get('realName') or ''} {profile.get('aboutMe') or ''}"
         return verification_code in searchable
 
+    async def _fetch_question_metadata(
+        self,
+        client: httpx.AsyncClient,
+        slugs: list[str],
+    ) -> dict[str, tuple[str, list[str]]]:
+        """Fetch difficulty and topic tags for up to 20 recent slugs in one aliased query."""
+        valid_slugs = [s for s in dict.fromkeys(slugs) if re.fullmatch(r"[a-z0-9-]+", s)][:20]
+        if not valid_slugs:
+            return {}
+
+        aliases = " ".join(
+            f'q{idx}: question(titleSlug: "{slug}") {{ difficulty topicTags {{ name }} }}'
+            for idx, slug in enumerate(valid_slugs)
+        )
+        query = f"query {{ {aliases} }}"
+        try:
+            response = await client.post(
+                LEETCODE_GRAPHQL_URL,
+                json={"query": query, "variables": {}},
+                headers={
+                    "Content-Type": "application/json",
+                    "Referer": "https://leetcode.com",
+                    "User-Agent": "CodeTrack/1.0 (+https://codetrack.local)",
+                },
+                timeout=6.0,
+            )
+            if response.status_code != 200:
+                return {}
+            data = (response.json() or {}).get("data") or {}
+        except Exception:  # noqa: BLE001
+            return {}
+
+        meta: dict[str, tuple[str, list[str]]] = {}
+        for idx, slug in enumerate(valid_slugs):
+            node = data.get(f"q{idx}")
+            if not isinstance(node, dict):
+                continue
+            raw_diff = str(node.get("difficulty") or "").strip().lower()
+            diff = raw_diff if raw_diff in ("easy", "medium", "hard") else "unknown"
+            tags = [
+                str(t.get("name")).strip()
+                for t in (node.get("topicTags") or [])
+                if isinstance(t, dict) and t.get("name")
+            ]
+            meta[slug] = (diff, tags)
+        return meta
+
     async def fetch_profile(self, username: str) -> ProfileSnapshotData:
         """Fetch LeetCode solved counts, contest history, and 12-month submission calendar."""
         handle = username.strip()
@@ -187,6 +235,13 @@ class LeetCodeAdapter(PlatformAdapter):
                 PROFILE_AND_CONTEST_QUERY,
                 {"username": handle},
             )
+            recent_raw = data.get("recentAcSubmissionList") or []
+            recent_slugs = [
+                str(sub.get("titleSlug") or sub.get("id") or "")
+                for sub in recent_raw
+                if sub.get("titleSlug") or sub.get("id")
+            ]
+            question_meta = await self._fetch_question_metadata(client, recent_slugs)
         finally:
             if should_close:
                 await client.aclose()
@@ -276,19 +331,20 @@ class LeetCodeAdapter(PlatformAdapter):
 
         # 4. Recent accepted submissions (LeetCode public GraphQL returns last ~20)
         submissions: list[NormalizedSubmission] = []
-        for sub in data.get("recentAcSubmissionList") or []:
+        for sub in recent_raw:
             slug = str(sub.get("titleSlug") or sub.get("id") or "")
             if not slug:
                 continue
             ts = int(sub.get("timestamp") or 0)
+            diff, tags = question_meta.get(slug, ("unknown", []))
             submissions.append(
                 NormalizedSubmission(
                     problem_id=f"lc:{slug}",
                     problem_title=str(sub.get("title") or slug),
                     problem_url=f"https://leetcode.com/problems/{slug}/",
-                    difficulty="unknown",
+                    difficulty=diff,
                     platform_rating=None,
-                    tags=[],
+                    tags=tags,
                     solved_at=datetime.fromtimestamp(ts, tz=UTC),
                 )
             )
