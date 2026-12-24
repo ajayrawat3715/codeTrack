@@ -14,6 +14,7 @@ from app.core.config import get_settings
 from app.core.database import AsyncSessionLocal
 from app.models.tables import PlatformAccount
 from app.services.contest_calendar_service import refresh_upcoming_contests
+from app.services.contest_reminder_service import dispatch_due_contest_reminders
 from app.services.goal_service import dispatch_goal_reminders
 from app.services.snapshot_service import sync_platform_account
 from app.services.task_service import materialize_recurring_tasks_all_users
@@ -108,6 +109,15 @@ def send_goal_reminders_task() -> int:
     async def _run() -> int:
         async with AsyncSessionLocal() as db:
             return await dispatch_goal_reminders(db)
+
+    return asyncio.run(_run())
+
+
+@celery_app.task(name="codetrack.dispatch_contest_reminders")
+def dispatch_contest_reminders_task() -> dict[str, int]:
+    async def _run() -> dict[str, int]:
+        async with AsyncSessionLocal() as db:
+            return await dispatch_due_contest_reminders(db)
 
     return asyncio.run(_run())
 

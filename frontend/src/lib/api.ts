@@ -190,6 +190,45 @@ export const api = {
       method: "POST",
     });
   },
+  getContestReminderPreferences() {
+    return request<import("@/types/api").ContestReminderPreferences>(
+      "/contests/reminders/preferences"
+    );
+  },
+  updateContestReminderPreferences(payload: {
+    enabled: boolean;
+    lead_minutes: 30 | 60;
+    platforms: SupportedPlatform[];
+    auto_remind_all: boolean;
+  }) {
+    return request<import("@/types/api").ContestReminderPreferences>(
+      "/contests/reminders/preferences",
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+  toggleContestReminder(
+    externalId: string,
+    payload: { subscribe: boolean; lead_minutes?: 30 | 60 }
+  ) {
+    return request<import("@/types/api").ContestRemindToggleResponse>(
+      `/contests/${encodeURIComponent(externalId)}/remind`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+  sendTestContestReminder() {
+    return request<import("@/types/api").ContestReminderTestResponse>(
+      "/contests/reminders/test",
+      {
+        method: "POST",
+      }
+    );
+  },
   getGoals() {
     return request<GoalItem[]>("/goals");
   },

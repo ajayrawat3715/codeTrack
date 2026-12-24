@@ -41,5 +41,9 @@ celery_app.conf.update(
             "task": "codetrack.send_goal_reminders",
             "schedule": crontab(day_of_week="sun", hour=18, minute=0),
         },
+        "dispatch-contest-reminders": {
+            "task": "codetrack.dispatch_contest_reminders",
+            "schedule": crontab(minute="*/5"),
+        },
     },
 )

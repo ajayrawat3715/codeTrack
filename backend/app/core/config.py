@@ -109,6 +109,8 @@ class Settings(BaseSettings):
     SMTP_USER: str | None = None
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str = "noreply@codetrack.local"
+    RESEND_API_KEY: str | None = None
+    EMAIL_FROM: str | None = None
 
     # AI Roadmap generator (server-side only)
     LLM_API_KEY: str | None = None

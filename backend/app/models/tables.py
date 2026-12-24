@@ -496,3 +496,53 @@ class UserRoadmap(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
     )
+
+
+class ContestReminderPreference(Base):
+    __tablename__ = "contest_reminder_preferences"
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    lead_minutes: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    platforms: Mapped[list[str]] = mapped_column(
+        PortableStringList,
+        default=lambda: ["codeforces", "leetcode", "atcoder", "codechef"],
+        nullable=False,
+    )
+    auto_remind_all: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+
+class ContestReminder(Base):
+    __tablename__ = "contest_reminders"
+    __table_args__ = (
+        UniqueConstraint("user_id", "contest_external_id", name="uq_contest_reminder_user_contest"),
+        Index("idx_contest_reminders_due", "status", "scheduled_for"),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    contest_external_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    contest_name: Mapped[str] = mapped_column(String(256), nullable=False)
+    platform: Mapped[str] = mapped_column(String(64), nullable=False)
+    contest_url: Mapped[str] = mapped_column(Text, nullable=False)
+    start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    lead_minutes: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
+    source: Mapped[str] = mapped_column(String(16), default="manual", nullable=False)
+    provider_email_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )

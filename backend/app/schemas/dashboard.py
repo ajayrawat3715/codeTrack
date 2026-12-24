@@ -102,8 +102,52 @@ class UpcomingContestResponse(BaseModel):
     start_time: datetime
     end_time: datetime
     duration_seconds: int
+    reminder_active: bool = False
+    reminder_status: str | None = None
+    reminder_lead_minutes: int | None = None
 
     model_config = {"from_attributes": True}
+
+
+class ContestReminderPreferenceResponse(BaseModel):
+    enabled: bool
+    lead_minutes: int
+    platforms: list[str]
+    auto_remind_all: bool
+    registered_email: str
+    email_configured: bool
+    supports_exact_scheduling: bool
+
+
+class ContestReminderPreferenceUpdateRequest(BaseModel):
+    enabled: bool
+    lead_minutes: Literal[30, 60] = 30
+    platforms: list[Literal["codeforces", "leetcode", "atcoder", "codechef"]] = [
+        "codeforces",
+        "leetcode",
+        "atcoder",
+        "codechef",
+    ]
+    auto_remind_all: bool = True
+
+
+class ContestRemindToggleRequest(BaseModel):
+    subscribe: bool = True
+    lead_minutes: Literal[30, 60] | None = None
+
+
+class ContestRemindToggleResponse(BaseModel):
+    external_id: str
+    reminder_active: bool
+    status: str | None = None
+    lead_minutes: int | None = None
+    scheduled_for: datetime | None = None
+
+
+class ContestReminderTestResponse(BaseModel):
+    sent: bool
+    email: str
+    message: str
 
 
 class PushSubscriptionRequest(BaseModel):

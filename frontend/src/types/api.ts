@@ -136,6 +136,33 @@ export interface UpcomingContest {
   start_time: string;
   end_time: string;
   duration_seconds: number;
+  reminder_active?: boolean;
+  reminder_status?: string | null;
+  reminder_lead_minutes?: number | null;
+}
+
+export interface ContestReminderPreferences {
+  enabled: boolean;
+  lead_minutes: 30 | 60;
+  platforms: SupportedPlatform[];
+  auto_remind_all: boolean;
+  registered_email: string;
+  email_configured: boolean;
+  supports_exact_scheduling: boolean;
+}
+
+export interface ContestRemindToggleResponse {
+  external_id: string;
+  reminder_active: boolean;
+  status: string | null;
+  lead_minutes: number | null;
+  scheduled_for: string | null;
+}
+
+export interface ContestReminderTestResponse {
+  sent: boolean;
+  email: string;
+  message: string;
 }
 
 export interface GoalItem {
