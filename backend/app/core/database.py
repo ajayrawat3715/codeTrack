@@ -59,7 +59,9 @@ async def _postgres_schema_ready() -> bool:
                         "to_regclass('public.users') IS NOT NULL "
                         "AND to_regclass('public.task_templates') IS NOT NULL "
                         "AND to_regclass('public.dsa_sheet_items') IS NOT NULL "
-                        "AND to_regclass('public.student_activities') IS NOT NULL"
+                        "AND to_regclass('public.student_activities') IS NOT NULL "
+                        "AND to_regclass('public.roadmap_cache') IS NOT NULL "
+                        "AND to_regclass('public.user_roadmaps') IS NOT NULL"
                     )
                 )
             ).scalar()

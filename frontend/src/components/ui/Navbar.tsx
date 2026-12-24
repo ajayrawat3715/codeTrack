@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Link2,
   LogOut,
+  Map,
   Sparkles,
 } from "lucide-react";
 import { clearToken } from "@/lib/api";
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/tasks", label: "Daily To-Do", icon: CheckSquare },
   { href: "/sheets", label: "DSA Sheets", icon: BookOpen },
+  { href: "/roadmap", label: "Roadmap", icon: Map },
   { href: "/contests", label: "Contests", icon: Calendar },
   { href: "/academics", label: "Academics", icon: GraduationCap },
   { href: "/accounts", label: "Accounts", icon: Link2 },

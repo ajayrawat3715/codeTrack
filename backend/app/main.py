@@ -17,6 +17,7 @@ from app.api.v1 import (
     routes_goals,
     routes_health,
     routes_profile,
+    routes_roadmap,
     routes_sheets,
     routes_tasks,
 )
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(routes_contests.router, prefix=prefix)
     app.include_router(routes_goals.router, prefix=prefix)
     app.include_router(routes_profile.router, prefix=prefix)
+    app.include_router(routes_roadmap.router, prefix=prefix)
     app.include_router(routes_sheets.router, prefix=prefix)
     app.include_router(routes_tasks.router, prefix=prefix)
     return app

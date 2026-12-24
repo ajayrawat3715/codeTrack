@@ -103,6 +103,16 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str | None = None
     SMTP_FROM: str = "noreply@codetrack.local"
 
+    # AI Roadmap generator (server-side only)
+    LLM_API_KEY: str | None = None
+    OPENAI_API_KEY: str | None = None
+    GEMINI_API_KEY: str | None = None
+    LLM_BASE_URL: str | None = None
+    LLM_MODEL: str | None = None
+    ROADMAP_RATE_LIMIT_MAX: int = 5
+    ROADMAP_RATE_LIMIT_WINDOW_SEC: int = 3600
+    ROADMAP_CACHE_TTL_DAYS: int = 30
+
     @property
     def cors_origin_list(self) -> list[str]:
         origins = [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]

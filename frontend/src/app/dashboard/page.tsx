@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Award, CheckCircle2, Flame, Layers, Plus } from "lucide-react";
+import { Award, CheckCircle2, Flame, Layers, Map, Plus } from "lucide-react";
 import { ActivityHeatmap } from "@/components/charts/ActivityHeatmap";
 import { DifficultyChart } from "@/components/charts/DifficultyChart";
 import { RatingGraph } from "@/components/charts/RatingGraph";
@@ -102,13 +102,22 @@ export default function DashboardPage() {
               Snapshot-powered stats across all linked platforms.
             </p>
           </div>
-          <Link
-            href="/accounts"
-            className="btn-neon inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white"
-          >
-            <Plus className="h-4 w-4" />
-            Link Platform
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/roadmap"
+              className="glass-card glass-card-hover inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-slate-100"
+            >
+              <Map className="h-4 w-4 text-indigo-300" />
+              AI Roadmap
+            </Link>
+            <Link
+              href="/accounts"
+              className="btn-neon inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Link Platform
+            </Link>
+          </div>
         </div>
 
         {toast && (

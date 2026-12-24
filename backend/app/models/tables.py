@@ -446,3 +446,53 @@ class StudentActivity(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     link_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class RoadmapCache(Base):
+    __tablename__ = "roadmap_cache"
+    __table_args__ = (
+        UniqueConstraint(
+            "normalized_field",
+            "level",
+            "hours_per_week",
+            "stats_signature",
+            name="uq_roadmap_cache_lookup",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
+    normalized_field: Mapped[str] = mapped_column(String(200), nullable=False)
+    level: Mapped[str] = mapped_column(String(24), nullable=False)
+    hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False)
+    stats_signature: Mapped[str] = mapped_column(String(64), default="generic", nullable=False)
+    display_field: Mapped[str] = mapped_column(String(200), nullable=False)
+    stages_json: Mapped[dict[str, Any]] = mapped_column(PortableJSON, default=dict, nullable=False)
+    targeted_topics: Mapped[list[str]] = mapped_column(PortableStringList, default=list, nullable=False)
+    hit_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class UserRoadmap(Base):
+    __tablename__ = "user_roadmaps"
+    __table_args__ = (
+        Index("idx_user_roadmaps_user_created", "user_id", "created_at"),
+        Index("idx_user_roadmaps_rate_limit", "user_id", "generation_source", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=_uuid_str)
+    user_id: Mapped[str] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    field: Mapped[str] = mapped_column(String(200), nullable=False)
+    level: Mapped[str] = mapped_column(String(24), nullable=False)
+    hours_per_week: Mapped[int] = mapped_column(Integer, nullable=False)
+    stages_json: Mapped[dict[str, Any]] = mapped_column(PortableJSON, default=dict, nullable=False)
+    completed_topics: Mapped[dict[str, Any]] = mapped_column(PortableJSON, default=dict, nullable=False)
+    targeted_topics: Mapped[list[str]] = mapped_column(PortableStringList, default=list, nullable=False)
+    used_cp_stats: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    generation_source: Mapped[str] = mapped_column(String(16), default="llm", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )

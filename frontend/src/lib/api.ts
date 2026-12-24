@@ -10,6 +10,7 @@ import type {
   DsaSheetItem,
   DsaSheetReader,
   DsaSheetSummary,
+  GenerateRoadmapPayload,
   GoalItem,
   PlatformAccount,
   RefreshAccountResponse,
@@ -21,6 +22,7 @@ import type {
   UpcomingContest,
   UpdateTaskPayload,
   UserProfile,
+  UserRoadmap,
   VerifyAccountResponse,
 } from "@/types/api";
 
@@ -288,6 +290,35 @@ export const api = {
   },
   deleteStudentActivity(activityId: string) {
     return request<void>(`/student-profile/activities/${activityId}`, {
+      method: "DELETE",
+    });
+  },
+  getRoadmaps() {
+    return request<UserRoadmap[]>("/roadmap");
+  },
+  generateRoadmap(payload: GenerateRoadmapPayload) {
+    return request<UserRoadmap>("/roadmap/generate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+  toggleRoadmapTopic(
+    roadmapId: string,
+    stageIndex: number,
+    topicIndex: number,
+    completed: boolean
+  ) {
+    return request<UserRoadmap>(`/roadmap/${roadmapId}/progress`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        stage_index: stageIndex,
+        topic_index: topicIndex,
+        completed,
+      }),
+    });
+  },
+  deleteRoadmap(roadmapId: string) {
+    return request<void>(`/roadmap/${roadmapId}`, {
       method: "DELETE",
     });
   },

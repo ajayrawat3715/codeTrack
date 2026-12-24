@@ -331,3 +331,35 @@ export interface UpdateTaskPayload {
   title?: string;
   target_count?: number;
 }
+
+export type RoadmapLevel = "beginner" | "intermediate" | "advanced";
+
+export interface RoadmapStage {
+  title: string;
+  weeks: number;
+  topics: string[];
+  project: string;
+}
+
+export interface UserRoadmap {
+  id: string;
+  field: string;
+  level: RoadmapLevel | string;
+  hours_per_week: number;
+  stages: RoadmapStage[];
+  completed_topic_keys: string[];
+  completed_count: number;
+  total_topics: number;
+  progress_pct: number;
+  targeted_topics: string[];
+  used_cp_stats: boolean;
+  generation_source: "llm" | "cache" | string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GenerateRoadmapPayload {
+  field: string;
+  level: RoadmapLevel;
+  hours_per_week: number;
+}
