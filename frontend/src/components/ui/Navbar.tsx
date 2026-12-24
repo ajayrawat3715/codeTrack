@@ -6,7 +6,6 @@ import {
   BookOpen,
   Calendar,
   CheckSquare,
-  Code2,
   GraduationCap,
   LayoutDashboard,
   Link2,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { clearToken } from "@/lib/api";
 import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
+import { CodeTrackLogo } from "@/components/ui/CodeTrackLogo";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
@@ -46,10 +46,12 @@ export function Navbar({ displayName }: { displayName?: string }) {
             href="/dashboard"
             className="group flex items-center gap-2.5 font-bold tracking-tight text-white"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-fuchsia-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/25 transition-transform duration-200 group-hover:rotate-6 group-hover:scale-105">
-              <Code2 className="h-4 w-4" />
-            </span>
-            <span className="text-base">
+            <CodeTrackLogo
+              size="sm"
+              variant="brand"
+              className="transition-transform duration-200 group-hover:rotate-6 group-hover:scale-105"
+            />
+            <span className="text-lg font-extrabold tracking-tight">
               Code<span className="gradient-text">Track</span>
             </span>
           </Link>

@@ -17,10 +17,10 @@ import {
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import { getToken } from "@/lib/api";
 import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
+import { CodeTrackLogo } from "@/components/ui/CodeTrackLogo";
 import { PlatformLogo } from "@/components/ui/PlatformLogo";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -183,9 +183,11 @@ export default function HomePage() {
       {/* Top Navigation */}
       <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
         <Link href="/" className="group flex items-center gap-3 shrink-0">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 transition-transform group-hover:rotate-6 group-hover:scale-105">
-            <Zap className="h-5 w-5 text-white" />
-          </span>
+          <CodeTrackLogo
+            size="md"
+            variant="peach"
+            className="transition-transform duration-200 group-hover:rotate-6 group-hover:scale-105"
+          />
           <span className="text-xl sm:text-2xl font-black tracking-tight text-stone-900">
             code<span className="text-orange-600">track</span>
           </span>

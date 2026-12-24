@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Code2, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { api, setToken } from "@/lib/api";
 import { AiChatbotButton } from "@/components/ui/AiChatbotButton";
+import { CodeTrackLogo } from "@/components/ui/CodeTrackLogo";
 import { SnowToggle } from "@/components/ui/SnowEffect";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
@@ -53,9 +54,7 @@ export default function LoginPage() {
         />
         <div className="relative rounded-3xl border border-white bg-white/85 p-7 shadow-[0_24px_60px_-24px_rgba(120,75,40,0.28)] backdrop-blur-xl">
           <div className="flex items-center gap-3 mb-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-lg shadow-orange-500/25">
-              <Code2 className="h-5 w-5 text-white" />
-            </span>
+            <CodeTrackLogo size="md" variant="peach" />
             <div>
               <h1 className="text-lg font-black tracking-tight text-stone-900">
                 <span className="text-[#E6480F]">code</span>track
