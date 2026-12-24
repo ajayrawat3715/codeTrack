@@ -172,17 +172,17 @@ export default function HomePage() {
       />
 
       {/* Top Navigation */}
-      <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link href="/" className="group flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 transition-transform group-hover:rotate-6 group-hover:scale-105">
-            <Zap className="h-4 w-4 text-white" />
+      <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
+        <Link href="/" className="group flex items-center gap-3 shrink-0">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/25 transition-transform group-hover:rotate-6 group-hover:scale-105">
+            <Zap className="h-5 w-5 text-white" />
           </span>
-          <span className="text-lg font-extrabold tracking-tight text-stone-900">
+          <span className="text-xl sm:text-2xl font-black tracking-tight text-stone-900">
             code<span className="text-orange-600">track</span>
           </span>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-stone-600">
+        <nav className="hidden md:flex items-center gap-7 text-sm sm:text-[15px] font-semibold text-stone-700">
           <a href="#live-preview" className="hover:text-orange-600 transition">
             Live Preview
           </a>
@@ -194,22 +194,22 @@ export default function HomePage() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <AiChatbotButton variant="light" />
           <SnowToggle />
           <ThemeToggle />
           <Link
             href="/login"
-            className="hidden sm:inline-flex rounded-xl border border-stone-200/90 bg-white/85 px-4 py-2 text-xs font-semibold text-stone-700 shadow-sm backdrop-blur-md transition hover:border-orange-300 hover:text-orange-600"
+            className="hidden sm:inline-flex rounded-xl border border-stone-200/90 bg-white/90 px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm backdrop-blur-md transition hover:border-orange-300 hover:text-orange-600"
           >
             Sign in
           </Link>
           <Link
             href="/login"
-            className="btn-peach inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
+            className="btn-peach inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-sm font-bold"
           >
             Get Started
-            <ArrowRight className="h-3.5 w-3.5" />
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </header>

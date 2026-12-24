@@ -93,7 +93,7 @@ export function AiChatbotButton({
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Open CodeTrack AI Chatbot"
-        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
+        className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold transition active:scale-95 ${
           isLightSurface
             ? open
               ? "btn-peach shadow-md"
@@ -103,11 +103,11 @@ export function AiChatbotButton({
             : "border border-indigo-400/35 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25"
         }`}
       >
-        <span className="relative flex h-2 w-2">
+        <span className="relative flex h-2.5 w-2.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
         </span>
-        <Bot className="h-3.5 w-3.5" />
+        <Bot className="h-4 w-4" />
         <span>AI Chat</span>
       </button>
 
@@ -191,7 +191,7 @@ export function AiChatbotButton({
           </div>
 
           {/* Messages */}
-          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+          <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
             {messages.map((m, i) => {
               const isUser = m.role === "user";
               return (
@@ -274,7 +274,7 @@ export function AiChatbotButton({
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask AI Coach anything..."
               disabled={loading}
-              className={`flex-1 rounded-xl border px-3 py-2 text-xs focus:outline-none ${
+              className={`flex-1 rounded-xl border px-3.5 py-2.5 text-sm focus:outline-none ${
                 isLightSurface
                   ? "border-stone-200 bg-stone-50 text-stone-900 placeholder-stone-400 focus:border-orange-400"
                   : "border-white/10 bg-slate-900 text-white placeholder-slate-400 focus:border-indigo-400"

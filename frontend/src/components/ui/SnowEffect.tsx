@@ -67,14 +67,14 @@ export function SnowToggle({ className = "" }: { className?: string }) {
       aria-label={active ? "Turn off snow effect" : "Turn on snow effect"}
       title={active ? "Snow: On (click to pause)" : "Let it snow"}
       onClick={toggle}
-      className={`group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all active:scale-95 ${
+      className={`group inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold transition-all active:scale-95 ${
         active
           ? "border-sky-400/40 bg-sky-500/15 text-sky-300 shadow-[0_0_14px_rgba(56,189,248,0.22)] hover:bg-sky-500/25"
           : "border-white/15 bg-slate-900/80 text-slate-400 hover:border-sky-400/30 hover:text-white"
       } ${className}`}
     >
       <Snowflake
-        className={`h-3.5 w-3.5 transition-transform duration-500 ${
+        className={`h-4 w-4 transition-transform duration-500 ${
           active ? "animate-spin text-sky-300" : "group-hover:rotate-45"
         }`}
         style={active ? { animationDuration: "9s" } : undefined}

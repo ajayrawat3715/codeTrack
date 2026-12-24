@@ -60,7 +60,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       aria-label={`Switch to ${isLight ? "dark" : "light"} mode`}
       title={`Switch to ${isLight ? "dark" : "light"} mode`}
       onClick={toggle}
-      className={`theme-toggle group inline-flex items-center gap-2 rounded-full border px-2 py-1 text-xs font-medium transition-all active:scale-95 ${
+      className={`theme-toggle group inline-flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-sm font-semibold transition-all active:scale-95 ${
         isLight
           ? "border-slate-300 bg-white/90 text-slate-800 shadow-sm hover:border-indigo-400"
           : "border-white/15 bg-slate-900/80 text-slate-200 hover:border-indigo-400/40 hover:bg-slate-800/80"
