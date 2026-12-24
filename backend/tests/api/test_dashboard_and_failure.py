@@ -20,6 +20,15 @@ from app.main import create_app
 from app.models.tables import PlatformAccount, User
 from app.services.dashboard_service import build_dashboard, compute_streaks
 from app.services.snapshot_service import persist_snapshot, record_sync_failure
+from app.services.verification_service import normalize_platform_username
+
+
+def test_normalize_platform_username_extracts_handle_from_urls() -> None:
+    assert normalize_platform_username("leetcode", "https://leetcode.com/u/ajayrawat3715/") == "ajayrawat3715"
+    assert normalize_platform_username("leetcode", "@ajayrawat3715") == "ajayrawat3715"
+    assert normalize_platform_username("codeforces", "https://codeforces.com/profile/tourist") == "tourist"
+    assert normalize_platform_username("atcoder", "https://atcoder.jp/users/rng_58") == "rng_58"
+    assert normalize_platform_username("codechef", "https://www.codechef.com/users/gennady.korotkevich") == "gennady.korotkevich"
 
 
 def test_normalize_supabase_pooler_url_disables_prepared_statement_collisions() -> None:

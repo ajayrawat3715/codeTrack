@@ -176,7 +176,7 @@ export default function AccountsPage() {
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder={`Your public ${platform} handle`}
+              placeholder={`Your ${platform} username or profile URL`}
               className="flex-1 rounded-xl border border-white/10 bg-slate-950/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-400 focus:outline-none"
             />
 

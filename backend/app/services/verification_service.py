@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 import secrets
+from urllib.parse import urlparse
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,6 +17,34 @@ from app.models.tables import PlatformAccount, User
 def generate_verification_code() -> str:
     """Generate a short, distinctive verification token for profile bios."""
     return f"codetrack-{secrets.token_hex(4)}"
+
+
+def normalize_platform_username(platform: str, raw_username: str) -> str:
+    """Extract a clean handle when users paste a full profile URL or @username."""
+    cleaned = raw_username.strip()
+    if not cleaned:
+        return ""
+
+    if cleaned.startswith(("http://", "https://")) or any(
+        domain in cleaned.lower()
+        for domain in ("leetcode.com/", "codeforces.com/", "atcoder.jp/", "codechef.com/")
+    ):
+        to_parse = cleaned if cleaned.startswith(("http://", "https://")) else f"https://{cleaned}"
+        parsed = urlparse(to_parse)
+        segments = [seg.strip() for seg in parsed.path.split("/") if seg.strip()]
+        if segments:
+            prefixes = {
+                "leetcode": {"u", "profile"},
+                "codeforces": {"profile"},
+                "atcoder": {"users"},
+                "codechef": {"users"},
+            }.get(platform, set())
+            if len(segments) >= 2 and segments[0].lower() in prefixes:
+                cleaned = segments[1]
+            else:
+                cleaned = segments[-1]
+
+    return cleaned.lstrip("@").strip("/")
 
 
 def build_verification_instructions(platform: str, code: str) -> str:
@@ -50,7 +79,7 @@ async def link_platform_account(
     username: str,
 ) -> PlatformAccount:
     """Create or update a user's platform link and generate a fresh verification code."""
-    clean_username = username.strip()
+    clean_username = normalize_platform_username(platform, username)
     if not clean_username:
         raise ValueError("Username cannot be empty")
 
@@ -124,6 +153,12 @@ async def verify_platform_ownership(
             account.verification_expires_at = now + timedelta(hours=24)
             await db.commit()
             return False, "Verification code expired; a fresh code has been generated."
+
+    # Auto-normalize previously stored profile URLs / @handles before verifying
+    normalized = normalize_platform_username(account.platform, account.username)
+    if normalized and normalized != account.username:
+        account.username = normalized
+        await db.flush()
 
     # Re-check verified handle uniqueness just before finalizing
     conflict_stmt = select(PlatformAccount).where(
