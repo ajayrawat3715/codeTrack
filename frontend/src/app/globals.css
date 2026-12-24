@@ -198,6 +198,24 @@ body {
   transform: scale(0.97);
 }
 
+.btn-peach {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 55%, #fb7185 100%);
+  background-size: 180% 180%;
+  color: #ffffff;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-position 0.3s ease;
+  box-shadow: 0 14px 30px -10px rgba(234, 88, 12, 0.52);
+}
+
+.btn-peach:hover {
+  background-position: 100% 50%;
+  transform: translateY(-2px);
+  box-shadow: 0 18px 34px -10px rgba(234, 88, 12, 0.62);
+}
+
+.btn-peach:active {
+  transform: scale(0.97);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aurora-bg,
   .animate-fade-up,
@@ -330,6 +348,8 @@ html[data-theme="light"] .text-white {
 
 html[data-theme="light"] .btn-neon,
 html[data-theme="light"] .btn-neon *,
+html[data-theme="light"] .btn-peach,
+html[data-theme="light"] .btn-peach *,
 html[data-theme="light"] .bg-indigo-600,
 html[data-theme="light"] .bg-emerald-600,
 html[data-theme="light"] .bg-rose-600,
